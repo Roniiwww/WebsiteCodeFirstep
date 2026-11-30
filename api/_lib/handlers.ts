@@ -81,6 +81,11 @@ async function sendDonationReceiptEmail(
     receiptNumber: string;
     dedicationNote?: string;
     methodLabel?: string;
+    bankName?: string;
+    bankCurrency?: string;
+    bankIban?: string;
+    bankAccountNo?: string;
+    bankSwift?: string;
     isPaidStripe: boolean;
   },
   creds: { user: string; pass: string }
@@ -95,6 +100,9 @@ async function sendDonationReceiptEmail(
     ? 'New Donation Receipt (Owner Copy)'
     : 'Official Donation Confirmation';
   const methodDisplay = params.methodLabel || '';
+  const bankDisplay = params.bankName
+    ? `${params.bankName}${params.bankCurrency ? ` (${params.bankCurrency})` : ''}`
+    : '';
   const footerNote = 'Recorded via GiveBack™ Donations.';
 
   const transporter = createGmailTransporter(creds);
@@ -107,7 +115,11 @@ async function sendDonationReceiptEmail(
         ? `GiveBack™ received a ${params.frequency} contribution of ${formattedAmount} from ${params.donorName} (${params.donorEmail}).`
         : `Thank you, ${params.donorName}, for your ${params.frequency} contribution of ${formattedAmount} to GiveBack™!`,
       `Receipt ID: ${params.receiptNumber}`,
-      methodDisplay ? `Payment Method: ${methodDisplay}` : '',
+      methodDisplay ? `Transfer Type: ${methodDisplay}` : '',
+      bankDisplay ? `Bank: ${bankDisplay}` : '',
+      params.bankIban ? `IBAN: ${params.bankIban}` : '',
+      params.bankAccountNo ? `Account Number: ${params.bankAccountNo}` : '',
+      params.bankSwift ? `SWIFT / BIC: ${params.bankSwift}` : '',
       `Donor: ${params.donorName} (${params.donorEmail})`,
       `Selected Charity: ${params.cause}`,
       params.dedicationNote ? `Dedication / Note: ${params.dedicationNote}` : '',
@@ -129,7 +141,11 @@ async function sendDonationReceiptEmail(
               : `Thank you, <strong>${safeName}</strong>, for supporting Albanian Red Cross humanitarian efforts.`
           }</p>
           <p style="margin: 0 0 6px 0;"><strong>Receipt ID:</strong> <span style="font-family: monospace;">${safeReceipt}</span></p>
-          ${methodDisplay ? `<p style="margin: 0 0 6px 0;"><strong>Payment Method:</strong> ${escapeHtml(methodDisplay)}</p>` : ''}
+          ${methodDisplay ? `<p style="margin: 0 0 6px 0;"><strong>Transfer Type:</strong> ${escapeHtml(methodDisplay)}</p>` : ''}
+          ${bankDisplay ? `<p style="margin: 0 0 6px 0;"><strong>Bank:</strong> ${escapeHtml(bankDisplay)}</p>` : ''}
+          ${params.bankIban ? `<p style="margin: 0 0 6px 0;"><strong>IBAN:</strong> <span style="font-family: monospace;">${escapeHtml(params.bankIban)}</span></p>` : ''}
+          ${params.bankAccountNo ? `<p style="margin: 0 0 6px 0;"><strong>Account Number:</strong> <span style="font-family: monospace;">${escapeHtml(params.bankAccountNo)}</span></p>` : ''}
+          ${params.bankSwift ? `<p style="margin: 0 0 6px 0;"><strong>SWIFT / BIC:</strong> <span style="font-family: monospace;">${escapeHtml(params.bankSwift)}</span></p>` : ''}
           <p style="margin: 0 0 6px 0;"><strong>Amount:</strong> ${escapeHtml(formattedAmount)}</p>
           <p style="margin: 0 0 6px 0;"><strong>Selected Charity:</strong> ${safeCause}</p>
           ${safeNote ? `<p style="margin: 8px 0 0 0;"><strong>Dedication:</strong> <em>"${safeNote}"</em></p>` : ''}
@@ -152,6 +168,11 @@ async function dispatchDonationReceipts(
     receiptNumber: string;
     dedicationNote?: string;
     methodLabel?: string;
+    bankName?: string;
+    bankCurrency?: string;
+    bankIban?: string;
+    bankAccountNo?: string;
+    bankSwift?: string;
     isPaidStripe: boolean;
     emailDonor: boolean;
     stripeSessionId?: string;
@@ -387,6 +408,11 @@ export async function handleDonation(
     const receiptNumber = String(parsed.receiptNumber || '').trim();
     const dedicationNote = String(parsed.dedicationNote || '').trim();
     const emailDonor = parsed.emailDonor !== false;
+    const bankName = String(parsed.bankName || '').trim();
+    const bankCurrency = String(parsed.bankCurrency || '').trim();
+    const bankIban = String(parsed.bankIban || '').trim();
+    const bankAccountNo = String(parsed.bankAccountNo || '').trim();
+    const bankSwift = String(parsed.bankSwift || '').trim();
     const methodLabel =
       parsed.method === 'bank-transfer'
         ? 'Bank / Wire Transfer'
@@ -424,6 +450,11 @@ export async function handleDonation(
         receiptNumber: receiptId,
         dedicationNote,
         methodLabel,
+        bankName,
+        bankCurrency,
+        bankIban,
+        bankAccountNo,
+        bankSwift,
         isPaidStripe: false,
         emailDonor
       },

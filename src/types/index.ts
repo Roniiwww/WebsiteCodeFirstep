@@ -123,6 +123,11 @@ export interface DonationRecord {
   frequency: 'one-time' | 'monthly';
   cause: string;
   method?: 'stripe-checkout' | 'bank-transfer' | 'foundation-grant' | 'direct';
+  bankName?: string;
+  bankCurrency?: 'EUR' | 'LEK' | 'USD' | 'CHF';
+  bankIban?: string;
+  bankAccountNo?: string;
+  bankSwift?: string;
   dedicationNote?: string;
   createdAt: string;
   emailedReceipt?: boolean;
