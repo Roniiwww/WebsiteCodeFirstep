@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Opportunity } from '../types';
 import { useOpportunities } from '../context/OpportunitiesContext';
+import { useAuth } from '../context/AuthContext';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -18,7 +19,8 @@ import {
   Check, 
   Phone, 
   Mail,
-  Building
+  Building,
+  Trash2
 } from 'lucide-react';
 
 interface OpportunityDetailPageProps {
@@ -32,8 +34,13 @@ export const OpportunityDetailPage: React.FC<OpportunityDetailPageProps> = ({
   onBack,
   onApply
 }) => {
-  const { savedOpportunityIds, toggleSaveOpportunity } = useOpportunities();
+  const { user } = useAuth();
+  const { savedOpportunityIds, toggleSaveOpportunity, deleteOpportunity } = useOpportunities();
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const isSaved = savedOpportunityIds.includes(opportunity.id);
+  const isOwner = Boolean(
+    user && (opportunity.organizerId === user.id || opportunity.organizerEmail === user.email)
+  );
 
   const fillPercentage = Math.min(
     100,
@@ -66,7 +73,39 @@ export const OpportunityDetailPage: React.FC<OpportunityDetailPageProps> = ({
           <span>Back to Opportunities</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isOwner &&
+            (confirmingRemove ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteOpportunity(opportunity.id);
+                    onBack();
+                  }}
+                  className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm"
+                >
+                  Confirm Remove
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingRemove(false)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition shadow-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingRemove(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700 hover:bg-rose-100 transition shadow-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove Post</span>
+              </button>
+            ))}
+
           <button
             onClick={handleShare}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-sm"

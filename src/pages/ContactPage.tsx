@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Mail,
   Phone,
   MapPin,
   Send,
@@ -128,15 +127,6 @@ export const ContactPage: React.FC = () => {
             <h3 className="font-bold text-sm text-slate-900">Toll-Free Volunteer Hotline</h3>
             <p className="text-xs text-slate-500">Immediate telephone support for volunteers & urgent needs</p>
             <p className="text-sm font-bold text-brand-600">+1 (800) 448-3222 (GIVEBACK)</p>
-          </div>
-
-          <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Mail className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-slate-900">Direct Inquiries</h3>
-            <p className="text-xs text-slate-500">General: help@giveback.org</p>
-            <p className="text-xs text-slate-500">Legal & DMCA: legal@giveback.org</p>
           </div>
 
           <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-3">

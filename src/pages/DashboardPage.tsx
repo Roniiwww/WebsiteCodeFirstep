@@ -58,6 +58,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [hoursDrafts, setHoursDrafts] = useState<Record<string, string>>({});
   const [targetDrafts, setTargetDrafts] = useState<Record<string, string>>({});
   const [savedTargetNoticeId, setSavedTargetNoticeId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialTab === 'requests') {
@@ -191,7 +192,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           }`}
         >
           <FileText className="w-4 h-4 shrink-0" />
-          <span>Posted Requests ({incomingApplications.length})</span>
+          <span>My Posts ({myPostedOpportunities.length})</span>
         </button>
 
         <button
@@ -639,6 +640,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </button>
             </div>
 
+            {myPostedOpportunities.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {myPostedOpportunities.map((opp) => {
                 const currentTarget = opp.targetHours ?? DEFAULT_TARGET_HOURS;
@@ -651,17 +653,41 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 return (
                   <div key={opp.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[10px] font-bold uppercase bg-brand-50 text-brand-700 px-2 py-0.5 rounded">
                           {opp.cause}
                         </span>
-                        <button
-                          onClick={() => deleteOpportunity(opp.id)}
-                          className="text-slate-400 hover:text-red-600 transition p-1"
-                          title="Delete listing"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {confirmDeleteId === opp.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deleteOpportunity(opp.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-lg transition"
+                            >
+                              Confirm Remove
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold rounded-lg transition"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(opp.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition"
+                            title="Remove this post"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove Post</span>
+                          </button>
+                        )}
                       </div>
 
                       <h4
@@ -745,6 +771,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 );
               })}
             </div>
+            ) : (
+              <div className="p-8 text-center text-slate-500 space-y-3 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                <p className="text-sm font-medium">You haven’t posted any volunteer requests yet.</p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('request')}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition inline-flex items-center gap-1.5"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Post Your First Request</span>
+                </button>
+              </div>
+            )}
           </div>
 
         </div>

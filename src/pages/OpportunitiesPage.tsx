@@ -225,7 +225,9 @@ export const OpportunitiesPage: React.FC<OpportunitiesPageProps> = ({
                 <span>All Causes</span>
                 <span className="text-[10px] text-slate-400 font-normal">({opportunities.length})</span>
               </button>
-              {CAUSE_CATEGORIES.map((cat) => (
+              {CAUSE_CATEGORIES.map((cat) => {
+                const liveCount = opportunities.filter((o) => o.cause === cat.name).length;
+                return (
                 <button
                   key={cat.name}
                   onClick={() => setSelectedCause(cat.name)}
@@ -236,9 +238,10 @@ export const OpportunitiesPage: React.FC<OpportunitiesPageProps> = ({
                   }`}
                 >
                   <span className="truncate">{cat.name}</span>
-                  <span className="text-[10px] text-slate-400 font-normal">({cat.count})</span>
+                  <span className="text-[10px] text-slate-400 font-normal">({liveCount})</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         </aside>

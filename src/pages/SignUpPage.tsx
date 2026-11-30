@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { UserRole } from '../types';
 import { 
   UserCheck, 
   Mail, 
@@ -33,7 +32,6 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNavigate }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('both');
   const [organizationName, setOrganizationName] = useState('');
   const [location, setLocation] = useState('');
   const [phone, setPhone] = useState('');
@@ -87,7 +85,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNavigate }) => {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
-        role,
+        role: 'both',
         organizationName: organizationName.trim() || undefined,
         location: location.trim() || 'Skopje, North Macedonia',
         phone: phone.trim() || undefined,
@@ -343,60 +341,6 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNavigate }) => {
                     className="w-full h-10 pl-9 pr-3 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-              </div>
-            </div>
-
-            {/* Account Role Selector */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700">Account Type</label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setRole('both')}
-                  className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
-                    role === 'both'
-                      ? 'border-blue-500 bg-blue-50/70 text-blue-900 shadow-2xs'
-                      : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
-                  }`}
-                >
-                  <span className="font-bold text-xs flex items-center justify-between">
-                    Unified (Both)
-                    {role === 'both' && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />}
-                  </span>
-                  <span className="text-[11px] text-slate-500 mt-1">Volunteer & request help anytime (Recommended)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setRole('volunteer')}
-                  className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
-                    role === 'volunteer'
-                      ? 'border-emerald-500 bg-emerald-50/70 text-emerald-900 shadow-2xs'
-                      : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
-                  }`}
-                >
-                  <span className="font-bold text-xs flex items-center justify-between">
-                    Volunteer Only
-                    {role === 'volunteer' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                  </span>
-                  <span className="text-[11px] text-slate-500 mt-1">Discover causes and log service hours</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setRole('organizer')}
-                  className={`p-3 rounded-xl border text-left transition flex flex-col justify-between ${
-                    role === 'organizer'
-                      ? 'border-blue-500 bg-blue-50/70 text-blue-900 shadow-2xs'
-                      : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
-                  }`}
-                >
-                  <span className="font-bold text-xs flex items-center justify-between">
-                    Help Requester
-                    {role === 'organizer' && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />}
-                  </span>
-                  <span className="text-[11px] text-slate-500 mt-1">Nonprofit or neighbor posting needs</span>
-                </button>
               </div>
             </div>
 

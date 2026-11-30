@@ -4,6 +4,11 @@ import { useOpportunities } from '../context/OpportunitiesContext';
 import { useAuth } from '../context/AuthContext';
 import { OpportunityCard } from '../components/opportunities/OpportunityCard';
 import { VolunteerPlacesMap } from '../components/map/VolunteerPlacesMap';
+import {
+  AnimatedHeroHeading,
+  HeroBackgroundVideo,
+  HeroReveal
+} from '../components/home/HeroMotion';
 import { CAUSE_CATEGORIES, IMPACT_STORIES } from '../data/mockData';
 import {
   HeartHandshake,
@@ -72,66 +77,82 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="space-y-16 pb-16">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden pt-10 pb-14 lg:pt-14 lg:pb-20 gradient-mesh border-b border-slate-200/70">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Column: Value Prop, CTAs, Quick Search */}
-            <div className="lg:col-span-7 space-y-6 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs text-xs font-semibold text-slate-700">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Global Mutual Aid & Volunteer Exchange</span>
-                <span className="text-slate-300">|</span>
-                <span className="text-blue-700 font-bold flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  100% Free
-                </span>
-              </div>
+      <section className="relative overflow-hidden py-16 sm:py-20 lg:py-28 bg-slate-950 border-b border-slate-200/70">
+        {/* Full-bleed autoplaying invideo + Figma voluntary work background video */}
+        <HeroBackgroundVideo />
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
-                Connect goodwill with{' '}
-                <span className="bg-gradient-to-r from-blue-700 via-blue-600 to-emerald-600 bg-clip-text text-transparent">
-                  urgent community need.
-                </span>
-              </h1>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
+          <div className="max-w-2xl space-y-6 text-left">
+            <HeroReveal
+              delay={0}
+              duration={0.45}
+              offsetY={14}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 shadow-sm text-xs font-semibold text-white"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Global Mutual Aid & Volunteer Exchange</span>
+              <span className="text-white/35">|</span>
+              <span className="text-emerald-300 font-bold flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                100% Free
+              </span>
+            </HeroReveal>
 
-              <p className="text-sm sm:text-base text-slate-600 max-w-xl leading-relaxed">
-                GiveBack™ unites passionate volunteers with vetted nonprofits, local initiatives, and neighbors needing a helping hand—complete with live GPS mapping and verified service certificates.
-              </p>
+            <AnimatedHeroHeading
+              variant="dark"
+              className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.12] drop-shadow-sm"
+            />
 
-              {/* Primary Dual-Sided Actions */}
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('explore')}
-                  className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-blue-600/20 transition inline-flex items-center gap-2 whitespace-nowrap"
-                >
-                  <Search className="w-4 h-4" />
-                  <span>Explore Opportunities</span>
-                </button>
+            <HeroReveal
+              as="p"
+              delay={0.5}
+              duration={0.55}
+              offsetY={18}
+              className="text-sm sm:text-base text-slate-100/95 max-w-xl leading-relaxed drop-shadow-sm"
+            >
+              GiveBack™ unites passionate volunteers with vetted nonprofits, local initiatives, and neighbors needing a helping hand—complete with live GPS mapping and verified service certificates.
+            </HeroReveal>
 
-                <button
-                  type="button"
-                  onClick={() => onNavigate('request')}
-                  className="h-11 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-600/20 transition inline-flex items-center gap-2 whitespace-nowrap"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>Request Volunteers</span>
-                </button>
+            {/* Primary Dual-Sided Actions */}
+            <HeroReveal
+              delay={0.75}
+              duration={0.55}
+              offsetY={18}
+              className="flex flex-wrap items-center gap-3"
+            >
+              <button
+                type="button"
+                onClick={() => onNavigate('explore')}
+                className="h-11 px-6 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg shadow-blue-950/35 transition inline-flex items-center gap-2 whitespace-nowrap"
+              >
+                <Search className="w-4 h-4" />
+                <span>Explore Opportunities</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => onNavigate('how-it-works')}
-                  className="h-11 px-4 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm rounded-xl border border-slate-200 hover:border-slate-300 shadow-2xs transition inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <span>How It Works</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('request')}
+                className="h-11 px-5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-lg shadow-emerald-950/35 transition inline-flex items-center gap-2 whitespace-nowrap"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Request Volunteers</span>
+              </button>
 
-              {/* Quick Filter Search Bar */}
+              <button
+                type="button"
+                onClick={() => onNavigate('how-it-works')}
+                className="h-11 px-4 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold text-xs sm:text-sm rounded-xl border border-white/25 shadow-sm transition inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <span>How It Works</span>
+                <ArrowRight className="w-3.5 h-3.5 text-white/80" />
+              </button>
+            </HeroReveal>
+
+            {/* Quick Filter Search Bar */}
+            <HeroReveal delay={0.9} duration={0.55} offsetY={16}>
               <form
                 onSubmit={handleSearchSubmit}
-                className="bg-white p-1.5 sm:p-2 rounded-2xl shadow-md border border-slate-200/90 flex flex-col sm:flex-row gap-2 max-w-xl"
+                className="bg-white/95 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl shadow-xl border border-white/40 flex flex-col sm:flex-row gap-2 max-w-xl"
               >
                 <div className="relative flex-1">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -140,7 +161,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     placeholder="Search roles, skills, or cities (e.g. Skopje, Tirana, Berlin)..."
                     value={quickQuery}
                     onChange={(e) => setQuickQuery(e.target.value)}
-                    className="w-full h-10 pl-9 pr-3 text-xs sm:text-sm rounded-xl focus:outline-none focus:bg-slate-50 text-slate-800 placeholder-slate-400"
+                    className="w-full h-10 pl-9 pr-3 text-xs sm:text-sm rounded-xl bg-transparent focus:outline-none focus:bg-slate-50 text-slate-800 placeholder-slate-400"
                   />
                 </div>
 
@@ -164,46 +185,28 @@ export const HomePage: React.FC<HomePageProps> = ({
                   Search
                 </button>
               </form>
+            </HeroReveal>
 
-              {/* Trust Strip */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 pt-1">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  Vetted Nonprofits & Requests
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-blue-600" />
-                  Unified Volunteer/Organizer Account
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-amber-500" />
-                  Printable Service Certificates
-                </span>
-              </div>
-            </div>
-
-            {/* Right Column: Hero Photo */}
-            <div className="lg:col-span-5">
-              <div className="relative mx-auto max-w-md lg:max-w-none">
-                <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-slate-100 aspect-[4/3]">
-                  <img
-                    src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=80"
-                    alt="Volunteers sorting and packing community donations"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-black/10" />
-                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs">
-                    <span className="font-bold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      Community Action
-                    </span>
-                    <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
-                      100% Free Platform
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            {/* Trust Strip */}
+            <HeroReveal
+              delay={1.02}
+              duration={0.5}
+              offsetY={12}
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-100/90 pt-1 drop-shadow-sm"
+            >
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                Vetted Nonprofits & Requests
+              </span>
+              <span className="flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4 text-sky-300" />
+                Unified Volunteer/Organizer Account
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Award className="w-4 h-4 text-amber-300" />
+                Printable Service Certificates
+              </span>
+            </HeroReveal>
           </div>
         </div>
       </section>

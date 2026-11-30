@@ -35,38 +35,93 @@ interface OpportunitiesContextType {
   getOpportunityById: (id: string) => Opportunity | undefined;
 }
 
-const OPPS_KEY = 'giveback_opportunities_v1';
+const OPPS_KEY = 'giveback_opportunities_v2';
+const DELETED_OPPS_KEY = 'giveback_deleted_opps_v1';
 const APPS_KEY = 'giveback_applications_v1';
 const SAVED_KEY = 'giveback_saved_v1';
+const LEGACY_OPPS_KEY_V1 = 'giveback_opportunities_v1';
 const LEGACY_OPPS_KEY = 'kindredpulse_opportunities_v1';
 const LEGACY_APPS_KEY = 'kindredpulse_applications_v1';
 const LEGACY_SAVED_KEY = 'kindredpulse_saved_v1';
+
+const USER_POST_ID_PATTERN = /^opp-\d{10,}$/;
+const REMOVED_TEST_TITLES = new Set(['123123123']);
+
+function isRemovedTestTitle(title?: string): boolean {
+  return REMOVED_TEST_TITLES.has((title || '').trim());
+}
+
+function readDeletedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_OPPS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
 
 const OpportunitiesContext = createContext<OpportunitiesContextType | undefined>(undefined);
 
 export const OpportunitiesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, adjustUserProgress } = useAuth();
 
+  const [deletedOpportunityIds, setDeletedOpportunityIds] = useState<string[]>(readDeletedIds);
+
   const [opportunities, setOpportunities] = useState<Opportunity[]>(() => {
+    const deletedSet = new Set(readDeletedIds());
+    const activeInitial = INITIAL_OPPORTUNITIES.filter((io) => !deletedSet.has(io.id));
+    const initialIds = new Set(INITIAL_OPPORTUNITIES.map((io) => io.id));
+
     try {
-      const saved = localStorage.getItem(OPPS_KEY) || localStorage.getItem(LEGACY_OPPS_KEY);
-      if (saved) {
-        const parsed: Opportunity[] = JSON.parse(saved);
-        // Preserve any custom opportunities created by the user
-        const initialIds = new Set(INITIAL_OPPORTUNITIES.map((io) => io.id));
-        const userCreated = parsed.filter((p) => !initialIds.has(p.id));
-        return [...userCreated, ...INITIAL_OPPORTUNITIES];
+      const savedV2 = localStorage.getItem(OPPS_KEY);
+      if (savedV2) {
+        const parsed: Opportunity[] = JSON.parse(savedV2);
+        const savedById = new Map(parsed.map((p) => [p.id, p]));
+        const userCreated = parsed.filter(
+          (p) =>
+            !initialIds.has(p.id) &&
+            USER_POST_ID_PATTERN.test(p.id) &&
+            !deletedSet.has(p.id) &&
+            !isRemovedTestTitle(p.title)
+        );
+        const mergedInitial = activeInitial.map((io) => {
+          const savedItem = savedById.get(io.id);
+          return savedItem
+            ? {
+                ...io,
+                spotsFilled: savedItem.spotsFilled,
+                targetHours: savedItem.targetHours ?? io.targetHours
+              }
+            : io;
+        });
+        return [...userCreated, ...mergedInitial];
       }
-      return INITIAL_OPPORTUNITIES;
+
+      const legacySaved =
+        localStorage.getItem(LEGACY_OPPS_KEY_V1) || localStorage.getItem(LEGACY_OPPS_KEY);
+      if (legacySaved) {
+        const parsed: Opportunity[] = JSON.parse(legacySaved);
+        const userCreated = parsed.filter(
+          (p) =>
+            !initialIds.has(p.id) &&
+            USER_POST_ID_PATTERN.test(p.id) &&
+            !deletedSet.has(p.id) &&
+            !isRemovedTestTitle(p.title)
+        );
+        return [...userCreated, ...activeInitial];
+      }
+
+      return activeInitial;
     } catch {
-      return INITIAL_OPPORTUNITIES;
+      return activeInitial;
     }
   });
 
   const [applications, setApplications] = useState<Application[]>(() => {
     try {
       const saved = localStorage.getItem(APPS_KEY) || localStorage.getItem(LEGACY_APPS_KEY);
-      return saved ? JSON.parse(saved) : [];
+      const parsed: Application[] = saved ? JSON.parse(saved) : [];
+      return parsed.filter((a) => !isRemovedTestTitle(a.opportunityTitle));
     } catch {
       return [];
     }
@@ -92,6 +147,10 @@ export const OpportunitiesProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     localStorage.setItem(SAVED_KEY, JSON.stringify(savedOpportunityIds));
   }, [savedOpportunityIds]);
+
+  useEffect(() => {
+    localStorage.setItem(DELETED_OPPS_KEY, JSON.stringify(deletedOpportunityIds));
+  }, [deletedOpportunityIds]);
 
   const addOpportunity = (data: Omit<Opportunity, 'id' | 'createdAt' | 'spotsFilled' | 'status'>): Opportunity => {
     const fallbackCoords = getCityCoordinates(data.city);
@@ -223,8 +282,10 @@ export const OpportunitiesProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const deleteOpportunity = (opportunityId: string) => {
+    setDeletedOpportunityIds((prev) => (prev.includes(opportunityId) ? prev : [...prev, opportunityId]));
     setOpportunities((prev) => prev.filter((o) => o.id !== opportunityId));
     setApplications((prev) => prev.filter((a) => a.opportunityId !== opportunityId));
+    setSavedOpportunityIds((prev) => prev.filter((id) => id !== opportunityId));
   };
 
   const getOpportunityById = (id: string) => {

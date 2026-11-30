@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { OpportunitiesProvider, useOpportunities } from './context/OpportunitiesContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -25,7 +25,9 @@ import { DonatePage } from './pages/DonatePage';
 import { Opportunity } from './types';
 
 const MainApp: React.FC = () => {
+  const { isAuthenticated } = useAuth();
   const { opportunities } = useOpportunities();
+  const prevAuthRef = useRef(isAuthenticated);
 
   const [currentPage, setCurrentPage] = useState<string>(() => {
     const hash = window.location.hash.replace('#/', '').split('?')[0];
@@ -35,6 +37,16 @@ const MainApp: React.FC = () => {
   const [pageParams, setPageParams] = useState<any>({});
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
   const [applyModalOpportunity, setApplyModalOpportunity] = useState<Opportunity | null>(null);
+
+  // Immediately close the Store and return home when the user logs out
+  useEffect(() => {
+    if (prevAuthRef.current && !isAuthenticated && currentPage === 'store') {
+      setCurrentPage('home');
+      setPageParams({});
+      window.location.hash = '#/home';
+    }
+    prevAuthRef.current = isAuthenticated;
+  }, [isAuthenticated, currentPage]);
 
   // Sync hash routing (including initial #/detail-... deep link)
   useEffect(() => {

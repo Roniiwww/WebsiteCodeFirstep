@@ -38,7 +38,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       role: 'Co-Founder & Lead Architect',
       quote: 'We realized that goodwill exists in every neighborhood, but connecting with genuine local needs was fragmented and slow. GiveBack was born to bridge that gap with modern software.',
       bio: 'At 14, Ron leads GiveBack’s technological design and user experience. Driven by a passion for civic software, he engineered GiveBack to eliminate paper forms, verify safety, and give community members an instant, dignified way to connect.',
-      avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=400&h=400&q=80',
       focus: ['Platform Architecture', 'Security & Vetting', 'User Accessibility']
     },
     {
@@ -47,7 +46,6 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       role: 'Co-Founder & Community Lead',
       quote: 'Age shouldn’t be a limitation to making an impact. We wanted to build something that proves youth can pioneer real solutions for community hardship and human empathy.',
       bio: 'At 14, Anik spearheads community partnerships, outreach, and volunteer engagement. His vision centers on ensuring that grassroots community projects and individuals in need receive the same visibility as large international charities.',
-      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&h=400&q=80',
       focus: ['Community Partnerships', 'Youth Mobilization', 'Nonprofit Relations']
     }
   ];
@@ -223,30 +221,20 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               key={i}
               className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-6 group"
             >
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-                <div className="relative shrink-0">
-                  <img
-                    src={founder.avatar}
-                    alt={founder.name}
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-blue-500 shadow-md group-hover:scale-105 transition duration-300"
-                  />
-                  <span className="absolute -bottom-2 -right-2 bg-blue-600 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full border-2 border-white shadow">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-extrabold text-xl text-slate-900">{founder.name}</h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md border border-blue-200">
+                    Co-Founder
+                  </span>
+                  <span className="text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200">
                     Age {founder.age}
                   </span>
                 </div>
-
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <h3 className="font-extrabold text-xl text-slate-900">{founder.name}</h3>
-                    <span className="text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md border border-blue-200">
-                      Co-Founder
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-emerald-600">{founder.role}</p>
-                  <p className="text-xs text-slate-500 pt-1 leading-relaxed">
-                    {founder.bio}
-                  </p>
-                </div>
+                <p className="text-xs font-bold text-emerald-600">{founder.role}</p>
+                <p className="text-xs text-slate-500 pt-1 leading-relaxed">
+                  {founder.bio}
+                </p>
               </div>
 
               {/* Founder Quote */}

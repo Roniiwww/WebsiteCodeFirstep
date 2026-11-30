@@ -6,6 +6,7 @@ import {
   handleSendCode,
   handleContact,
   handleDonation,
+  handleStoreReceipt,
   handleCreateCheckoutSession,
   handleGetCheckoutSession,
   handleStripeWebhook,
@@ -78,6 +79,7 @@ function attachEmailApiMiddlewares(middlewares: Connect.Server, env: Record<stri
   registerJsonPostRoute(middlewares, '/api/send-code', (parsed) => handleSendCode(parsed, env));
   registerJsonPostRoute(middlewares, '/api/contact', (parsed) => handleContact(parsed, env));
   registerJsonPostRoute(middlewares, '/api/donation', (parsed) => handleDonation(parsed, env));
+  registerJsonPostRoute(middlewares, '/api/store-receipt', (parsed) => handleStoreReceipt(parsed, env));
   registerJsonPostRoute(middlewares, '/api/create-checkout-session', (parsed, req) =>
     handleCreateCheckoutSession(parsed, resolveRequestOrigin(req), env)
   );

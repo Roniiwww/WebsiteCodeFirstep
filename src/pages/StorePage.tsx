@@ -22,108 +22,108 @@ interface StorePageProps {
 }
 
 const REDEMPTIONS_KEY = 'giveback_redemptions_v1';
-const CREDITS_PER_DOLLAR = 10;
+const CREDITS_PER_EURO = 10;
 
 const GIFT_CARD_BRANDS: GiftCardBrand[] = [
   {
     id: 'gc-amazon',
     brand: 'Amazon',
     category: 'Shopping',
-    description: 'Redeem toward millions of books, electronics, essentials, and everyday items.',
+    description: 'Shop millions of books, home goods, electronics, and everyday essentials across Amazon Europe.',
     denominations: [5, 10, 25, 50],
     accentGradient: 'from-slate-900 via-slate-800 to-amber-700',
     tagText: 'Most Popular',
     codePrefix: 'AMZN'
   },
   {
-    id: 'gc-starbucks',
-    brand: 'Starbucks',
-    category: 'Food & Coffee',
-    description: 'Enjoy handcrafted coffee, tea, and bakery treats at participating cafés.',
-    denominations: [5, 10, 25, 50],
-    accentGradient: 'from-emerald-900 via-emerald-800 to-emerald-600',
-    tagText: 'Quick Treat',
-    codePrefix: 'SBUX'
-  },
-  {
-    id: 'gc-apple',
-    brand: 'Apple',
+    id: 'gc-ikea',
+    brand: 'IKEA',
     category: 'Shopping',
-    description: 'Use for apps, games, music, iCloud storage, movies, and Apple accessories.',
+    description: 'Scandinavian furniture, lighting, kitchenware, and home essentials across European stores & online.',
     denominations: [10, 25, 50, 100],
-    accentGradient: 'from-slate-800 via-slate-900 to-indigo-950',
-    tagText: 'Digital & Store',
-    codePrefix: 'APPL'
+    accentGradient: 'from-blue-900 via-blue-800 to-amber-600',
+    tagText: 'Sweden • Home Living',
+    codePrefix: 'IKEA'
   },
   {
-    id: 'gc-target',
-    brand: 'Target',
+    id: 'gc-zara',
+    brand: 'Zara',
     category: 'Shopping',
-    description: 'Shop home goods, apparel, groceries, and school supplies online or in-store.',
+    description: 'Contemporary European fashion, seasonal apparel, and accessories online or across European boutiques.',
+    denominations: [10, 25, 50, 100],
+    accentGradient: 'from-slate-900 via-zinc-800 to-stone-700',
+    tagText: 'Spain • Fashion',
+    codePrefix: 'ZARA'
+  },
+  {
+    id: 'gc-lidl',
+    brand: 'Lidl',
+    category: 'Food & Groceries',
+    description: 'Fresh European bakery items, seasonal produce, and everyday supermarket groceries across Europe.',
     denominations: [5, 10, 25, 50],
-    accentGradient: 'from-rose-700 via-red-600 to-rose-800',
-    tagText: 'Everyday Value',
-    codePrefix: 'TRGT'
+    accentGradient: 'from-blue-800 via-indigo-900 to-yellow-600',
+    tagText: 'Germany • Groceries',
+    codePrefix: 'LIDL'
   },
   {
-    id: 'gc-ubereats',
-    brand: 'Uber Eats',
-    category: 'Food & Coffee',
-    description: 'Order meals and local favorites delivered straight to your doorstep.',
+    id: 'gc-wolt',
+    brand: 'Wolt',
+    category: 'Food & Groceries',
+    description: 'Local restaurants, street food, pastries, and groceries delivered across European cities.',
     denominations: [10, 20, 35, 50],
-    accentGradient: 'from-emerald-950 via-slate-900 to-emerald-700',
-    tagText: 'Food Delivery',
-    codePrefix: 'UBER'
+    accentGradient: 'from-sky-700 via-cyan-700 to-slate-900',
+    tagText: 'Finland • Delivery',
+    codePrefix: 'WOLT'
   },
   {
-    id: 'gc-spotify',
-    brand: 'Spotify',
-    category: 'Entertainment',
-    description: 'Unlock ad-free music streaming, offline playlists, and audiobooks.',
-    denominations: [10, 20, 30, 60],
-    accentGradient: 'from-emerald-700 via-green-700 to-slate-900',
-    tagText: 'Music & Audio',
-    codePrefix: 'SPOT'
+    id: 'gc-decathlon',
+    brand: 'Decathlon',
+    category: 'Sports & Leisure',
+    description: 'Running shoes, hiking backpacks, cycling gear, and outdoor sportswear across Decathlon Europe.',
+    denominations: [10, 25, 50, 100],
+    accentGradient: 'from-blue-700 via-cyan-800 to-slate-900',
+    tagText: 'France • Outdoor & Sport',
+    codePrefix: 'DECA'
   },
   {
-    id: 'gc-steam',
-    brand: 'Steam',
-    category: 'Gaming',
-    description: 'Add funds to your Steam Wallet for PC games, DLC, and community items.',
-    denominations: [5, 10, 20, 50],
-    accentGradient: 'from-slate-900 via-blue-900 to-sky-800',
-    tagText: 'PC Gaming',
-    codePrefix: 'STEM'
+    id: 'gc-lego',
+    brand: 'LEGO Store',
+    category: 'Sports & Leisure',
+    description: 'Redeem for iconic brick sets, collectibles, and creative builds online or in European flagship stores.',
+    denominations: [10, 25, 50, 100],
+    accentGradient: 'from-amber-600 via-red-600 to-slate-900',
+    tagText: 'Denmark • Creative',
+    codePrefix: 'LEGO'
   },
   {
     id: 'gc-playstation',
     brand: 'PlayStation Store',
-    category: 'Gaming',
-    description: 'Purchase digital games, add-ons, and subscriptions on PlayStation consoles.',
+    category: 'Gaming & Tech',
+    description: 'Purchase digital games, add-ons, and PlayStation Plus memberships on PlayStation consoles.',
     denominations: [10, 25, 50, 75],
     accentGradient: 'from-blue-800 via-indigo-800 to-slate-950',
     tagText: 'Console Gaming',
     codePrefix: 'PSN'
   },
   {
-    id: 'gc-wholefoods',
-    brand: 'Whole Foods Market',
-    category: 'Food & Coffee',
-    description: 'Fresh organic produce, pantry staples, and prepared meals.',
-    denominations: [10, 25, 50, 100],
-    accentGradient: 'from-teal-800 via-emerald-800 to-teal-950',
-    tagText: 'Fresh Groceries',
-    codePrefix: 'WFM'
+    id: 'gc-steam',
+    brand: 'Steam',
+    category: 'Gaming & Tech',
+    description: 'Add funds to your Steam Wallet for PC games, DLC, indie titles, and community items.',
+    denominations: [5, 10, 20, 50],
+    accentGradient: 'from-slate-900 via-blue-900 to-sky-800',
+    tagText: 'PC Gaming',
+    codePrefix: 'STEM'
   },
   {
-    id: 'gc-visa',
-    brand: 'Visa Prepaid',
-    category: 'Prepaid',
-    description: 'Flexible digital prepaid reward accepted anywhere online Visa cards work.',
+    id: 'gc-mediamarkt',
+    brand: 'MediaMarkt',
+    category: 'Gaming & Tech',
+    description: 'Headphones, smartphones, laptops, smart home gear, and electronics across European stores.',
     denominations: [10, 25, 50, 100],
-    accentGradient: 'from-blue-700 via-blue-800 to-slate-900',
-    tagText: 'Flexible Choice',
-    codePrefix: 'VISA'
+    accentGradient: 'from-red-700 via-rose-800 to-slate-950',
+    tagText: 'Germany • Electronics',
+    codePrefix: 'MMKT'
   }
 ];
 
@@ -164,6 +164,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
   } | null>(null);
   const [redeemError, setRedeemError] = useState<string>('');
   const [justRedeemed, setJustRedeemed] = useState<GiftCardRedemption | null>(null);
+  const [storeReceiptNotice, setStoreReceiptNotice] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -172,18 +173,29 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
 
   const userCredits = user?.credits ?? 0;
 
-  const categories = ['All', 'Shopping', 'Food & Coffee', 'Entertainment', 'Gaming', 'Prepaid'];
+  const categories = [
+    'All',
+    'Shopping',
+    'Food & Groceries',
+    'Sports & Leisure',
+    'Gaming & Tech'
+  ];
 
   const filteredBrands = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return GIFT_CARD_BRANDS.filter((b) => {
       if (selectedCategory !== 'All' && b.category !== selectedCategory) return false;
-      if (q && !b.brand.toLowerCase().includes(q) && !b.description.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !b.brand.toLowerCase().includes(q) &&
+        !b.description.toLowerCase().includes(q) &&
+        !b.tagText.toLowerCase().includes(q)
+      ) {
         return false;
       }
       if (affordableOnly) {
-        const chosenUsd = selectedAmounts[b.id] ?? b.denominations[0];
-        if (userCredits < chosenUsd * CREDITS_PER_DOLLAR) return false;
+        const chosenEur = selectedAmounts[b.id] ?? b.denominations[0];
+        if (userCredits < chosenEur * CREDITS_PER_EURO) return false;
       }
       return true;
     });
@@ -194,7 +206,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
     return redemptions.filter((r) => r.userId === user.id);
   }, [redemptions, user]);
 
-  const handleConfirmRedeem = () => {
+  const handleConfirmRedeem = async () => {
     if (!confirmSelection) return;
     if (!isAuthenticated || !user) {
       openAuthModal('signin');
@@ -202,6 +214,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
     }
 
     setRedeemError('');
+    setStoreReceiptNotice('');
     try {
       spendCredits(confirmSelection.creditCost);
 
@@ -225,16 +238,89 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
         spread: 65,
         origin: { y: 0.6 }
       });
+
+      const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
+      const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
+
+      fetch('/api/store-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          buyerName: user.name,
+          buyerEmail: user.email,
+          brand: newRedemption.brand,
+          valueEur: newRedemption.valueUsd,
+          creditCost: newRedemption.creditCost,
+          claimCode: newRedemption.claimCode,
+          redeemedAt: newRedemption.redeemedAt,
+          smtpUser: savedSmtpUser,
+          smtpPass: savedSmtpPass
+        })
+      })
+        .then(async (res) => {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success) {
+            setStoreReceiptNotice(
+              data.buyerEmailed
+                ? `Email receipt sent to ${user.email} and the GiveBack team.`
+                : 'Purchase receipt emailed to the GiveBack team.'
+            );
+          }
+        })
+        .catch(() => {
+          // Receipt stays saved locally even if offline or SMTP unconfigured.
+        });
     } catch (err: any) {
       setRedeemError(err?.message || 'Could not complete redemption.');
     }
   };
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setConfirmSelection(null);
+      setJustRedeemed(null);
+    }
+  }, [isAuthenticated]);
 
   const handleCopyCode = (id: string, code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
+
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="max-w-md mx-auto my-20 px-4">
+        <div className="p-8 bg-white rounded-3xl border border-slate-200 shadow-xl text-center space-y-5">
+          <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+            <Lock className="w-8 h-8" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-extrabold text-slate-900">Store Is Closed</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Sign in to your GiveBack™ account to access the European Gift Card Store and redeem your volunteer credits.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => openAuthModal('signin')}
+              className="w-full py-2.5 px-4 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-blue-700 transition"
+            >
+              Sign In to Open Store
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('signup')}
+              className="w-full py-2.5 px-4 bg-white border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-sm hover:bg-slate-50 transition"
+            >
+              Create Free Account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10">
@@ -252,14 +338,14 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
           <div className="space-y-2.5 max-w-xl">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300 bg-white/10 px-3 py-1 rounded-full">
               <Gift className="w-3.5 h-3.5" />
-              GiveBack™ Volunteer Rewards Store
+              GiveBack™ European Rewards Store
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-              Redeem Credits for Your Gift Card of Choice
+              Redeem Credits for European Gift Cards
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Reach an organizer’s target volunteer hours on any accepted project to unlock credits at{' '}
-              <strong className="text-white">1 hour = {CREDITS_PER_HOUR} credits</strong>, then exchange them for any brand and amount below.
+              <strong className="text-white">1 hour = {CREDITS_PER_HOUR} credits</strong>, then exchange them for any European store or brand below (€1 = 10 credits).
             </p>
           </div>
 
@@ -363,8 +449,8 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
       {filteredBrands.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredBrands.map((card) => {
-            const chosenUsd = selectedAmounts[card.id] ?? card.denominations[0];
-            const creditCost = chosenUsd * CREDITS_PER_DOLLAR;
+            const chosenEur = selectedAmounts[card.id] ?? card.denominations[0];
+            const creditCost = chosenEur * CREDITS_PER_EURO;
             const canAfford = isAuthenticated && userCredits >= creditCost;
             const creditsNeeded = Math.max(0, creditCost - userCredits);
             const hoursEquivalent = Math.round((creditsNeeded / CREDITS_PER_HOUR) * 10) / 10;
@@ -389,10 +475,10 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                     <div className="mt-5 flex items-end justify-between">
                       <div>
                         <div className="text-xl font-extrabold tracking-tight">{card.brand}</div>
-                        <div className="text-[11px] text-white/80">Digital Gift Card</div>
+                        <div className="text-[11px] text-white/80">European Digital Gift Card</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-extrabold">${chosenUsd}</div>
+                        <div className="text-2xl font-extrabold">€{chosenEur}</div>
                         <div className="text-[11px] font-bold text-emerald-300">
                           {creditCost} credits
                         </div>
@@ -413,7 +499,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                       </label>
                       <div className="grid grid-cols-4 gap-1.5">
                         {card.denominations.map((val) => {
-                          const isSelected = chosenUsd === val;
+                          const isSelected = chosenEur === val;
                           return (
                             <button
                               key={val}
@@ -427,7 +513,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                               }`}
                             >
-                              ${val}
+                              €{val}
                             </button>
                           );
                         })}
@@ -473,7 +559,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                         setRedeemError('');
                         setConfirmSelection({
                           brand: card,
-                          valueUsd: chosenUsd,
+                          valueUsd: chosenEur,
                           creditCost
                         });
                       }}
@@ -485,7 +571,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                     >
                       <Gift className="w-3.5 h-3.5" />
                       <span>
-                        {canAfford ? `Redeem $${chosenUsd} ${card.brand}` : `Earn ${creditsNeeded} more credits`}
+                        {canAfford ? `Redeem €${chosenEur} ${card.brand}` : `Earn ${creditsNeeded} more credits`}
                       </span>
                     </button>
                   )}
@@ -548,7 +634,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-extrabold text-sm text-slate-900">
-                        ${item.valueUsd} {item.brand}
+                        €{item.valueUsd} {item.brand}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                         -{item.creditCost} credits
@@ -614,7 +700,7 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
                 <div className="text-xl font-extrabold">{confirmSelection.brand.brand}</div>
               </div>
               <div className="text-right">
-                <div className="text-2xl font-extrabold">${confirmSelection.valueUsd}</div>
+                <div className="text-2xl font-extrabold">€{confirmSelection.valueUsd}</div>
                 <div className="text-xs font-bold text-emerald-300">
                   {confirmSelection.creditCost} credits
                 </div>
@@ -674,11 +760,16 @@ export const StorePage: React.FC<StorePageProps> = ({ onNavigate }) => {
             </div>
             <div className="space-y-1">
               <h3 className="text-xl font-extrabold text-slate-900">
-                ${justRedeemed.valueUsd} {justRedeemed.brand} Card Unlocked!
+                €{justRedeemed.valueUsd} {justRedeemed.brand} Card Unlocked!
               </h3>
               <p className="text-xs text-slate-500">
                 Thank you for your volunteer service. Your reward code is saved below:
               </p>
+              {storeReceiptNotice && (
+                <p className="text-[11px] font-medium text-emerald-700 pt-1">
+                  {storeReceiptNotice}
+                </p>
+              )}
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-emerald-400 font-mono text-base font-extrabold text-emerald-700 tracking-wider">

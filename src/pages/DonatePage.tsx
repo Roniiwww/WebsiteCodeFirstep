@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { DonationRecord } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { CAUSE_CATEGORIES } from '../data/mockData';
 import { CREDITS_PER_HOUR } from '../context/OpportunitiesContext';
 import {
   Heart,
@@ -29,6 +28,21 @@ interface DonatePageProps {
 
 const DONATIONS_KEY = 'giveback_donations_v1';
 const PRESET_AMOUNTS = [10, 25, 50, 100, 250];
+const CHARITY_PARTNERS = [
+  { name: 'Doctors Without Borders (MSF)', focus: 'Emergency Medical Aid' },
+  { name: 'UNICEF Europe & Central Asia', focus: 'Children & Education' },
+  { name: 'Save the Children Europe', focus: 'Youth & Family Protection' },
+  { name: 'European Food Banks Federation (FEBA)', focus: 'Food Security & Hunger Relief' },
+  { name: 'WWF European Policy Programme', focus: 'Climate & Nature Protection' },
+  { name: 'Kryqi i Kuq Shqiptar (Albanian Red Cross)', focus: 'Disaster & First Aid Relief' },
+  { name: 'Schweizerisches Rotes Kreuz (Swiss Red Cross)', focus: 'Health & Humanitarian Aid' },
+  { name: 'Les Restos du Cœur', focus: 'Community Meals & Winter Aid' },
+  { name: 'Berliner Tafel e.V.', focus: 'Food Rescue & Pantries' },
+  { name: 'Plastic Whale Foundation Amsterdam', focus: 'Clean Rivers & Urban Seas' },
+  { name: 'Comunità di Sant’Egidio Roma', focus: 'Elder Care & Housing Support' },
+  { name: 'Banco de Alimentos de Madrid', focus: 'Local Hunger Relief' },
+  { name: 'Die Wiener Tafel', focus: 'Zero-Waste Food Distribution' }
+];
 
 function generateReceiptNumber(): string {
   const num = Math.floor(100000 + Math.random() * 900000);
@@ -42,7 +56,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
   const [selectedPreset, setSelectedPreset] = useState<number | 'custom'>(25);
   const [customAmount, setCustomAmount] = useState<string>('25');
   const [cause, setCause] = useState<string>(
-    initialCause || 'GiveBack General Mutual Aid Fund'
+    initialCause || CHARITY_PARTNERS[0].name
   );
   const [method, setMethod] = useState<'stripe-checkout' | 'bank-transfer' | 'foundation-grant'>('stripe-checkout');
   const [donorName, setDonorName] = useState<string>(user?.name || '');
@@ -131,7 +145,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
           isAnonymous: Boolean(data.isAnonymous),
           amountUsd: Number(data.amountUsd) || 0,
           frequency: data.frequency === 'monthly' ? 'monthly' : 'one-time',
-          cause: data.cause || 'GiveBack General Mutual Aid Fund',
+          cause: data.cause || CHARITY_PARTNERS[0].name,
           method: 'stripe-checkout',
           dedicationNote: data.dedicationNote || undefined,
           createdAt: new Date().toISOString(),
@@ -270,42 +284,46 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
     let emailedReceipt = false;
 
     try {
-      if (emailReceipt) {
-        const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
-        const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
+      const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
+      const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
 
-        const res = await fetch('/api/donation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            donorName: cleanName,
-            donorEmail: cleanEmail,
-            amountUsd: effectiveAmount,
-            frequency,
-            cause,
-            receiptNumber,
-            dedicationNote: dedicationNote.trim(),
-            smtpUser: savedSmtpUser,
-            smtpPass: savedSmtpPass
-          })
-        });
+      const res = await fetch('/api/donation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          donorName: cleanName,
+          donorEmail: cleanEmail,
+          amountUsd: effectiveAmount,
+          frequency,
+          cause,
+          receiptNumber,
+          dedicationNote: dedicationNote.trim(),
+          emailDonor: emailReceipt,
+          method,
+          smtpUser: savedSmtpUser,
+          smtpPass: savedSmtpPass
+        })
+      });
 
-        const raw = await res.text();
-        let data: any = {};
-        try {
-          data = raw ? JSON.parse(raw) : {};
-        } catch {
-          data = {};
-        }
+      const raw = await res.text();
+      let data: any = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        data = {};
+      }
 
-        if (res.ok && data.success) {
-          emailedReceipt = true;
+      if (res.ok && data.success) {
+        emailedReceipt = Boolean(data.donorEmailed);
+        if (emailReceipt && data.donorEmailed) {
           setEmailNotice(`A pledge receipt email was sent to ${cleanEmail}.`);
-        } else {
-          setEmailNotice(
-            'Your pledge receipt was saved below (email dispatch unavailable on this server or SMTP error).'
-          );
+        } else if (data.ownerEmailed) {
+          setEmailNotice('Pledge recorded and confirmation logged with the GiveBack team.');
         }
+      } else if (emailReceipt) {
+        setEmailNotice(
+          'Your pledge receipt was saved below (email dispatch unavailable on this server or SMTP error).'
+        );
       }
 
       const record: DonationRecord = {
@@ -440,7 +458,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               </strong>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500 shrink-0">Designated Fund</span>
+              <span className="text-slate-500 shrink-0">Selected Charity</span>
               <strong className="text-slate-900 text-right">{completedReceipt.cause}</strong>
             </div>
             <div className="flex justify-between">
@@ -620,25 +638,22 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               )}
             </div>
 
-            {/* 3. Cause Allocation */}
+            {/* 3. Charity Selection */}
             <div className="space-y-1.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                3. Designate Your Impact
+                3. Choose a Charity
               </label>
               <select
                 value={cause}
                 onChange={(e) => setCause(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="GiveBack General Mutual Aid Fund">
-                  GiveBack General Mutual Aid Fund (Highest Need)
-                </option>
-                <option value="Volunteer Gift Card Rewards Pool">
-                  Volunteer Gift Card Rewards Pool
-                </option>
-                {CAUSE_CATEGORIES.map((c) => (
+                {initialCause && !CHARITY_PARTNERS.some((c) => c.name === initialCause) && (
+                  <option value={initialCause}>{initialCause}</option>
+                )}
+                {CHARITY_PARTNERS.map((c) => (
                   <option key={c.name} value={c.name}>
-                    {c.name}
+                    {c.name} — {c.focus}
                   </option>
                 ))}
               </select>
@@ -832,15 +847,17 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
                 </ul>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onNavigate('store')}
-                className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition flex items-center justify-center gap-1.5"
-              >
-                <Gift className="w-4 h-4 text-emerald-300" />
-                <span>See Volunteer Gift Card Store</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('store')}
+                  className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition flex items-center justify-center gap-1.5"
+                >
+                  <Gift className="w-4 h-4 text-emerald-300" />
+                  <span>See Volunteer Gift Card Store</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -881,48 +898,6 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Donation Pledge History */}
-      {donations.length > 0 && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900">
-                Recent Contributions & Pledges ({donations.length})
-              </h2>
-              <p className="text-xs text-slate-500">
-                Receipts saved in this browser
-              </p>
-            </div>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {donations.slice(0, 8).map((don) => (
-              <div
-                key={don.id}
-                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">{don.donorName}</span>
-                    <span className="font-mono text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                      {don.receiptNumber}
-                    </span>
-                  </div>
-                  <div className="text-slate-500 mt-0.5">
-                    {don.cause} • {new Date(don.createdAt).toLocaleDateString()}
-                  </div>
-                </div>
-
-                <div className="font-extrabold text-sm text-emerald-700">
-                  ${don.amountUsd.toFixed(2)}
-                  {don.frequency === 'monthly' ? '/mo' : ''}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}

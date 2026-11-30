@@ -93,7 +93,7 @@ export interface Application {
 export interface GiftCardBrand {
   id: string;
   brand: string;
-  category: 'Shopping' | 'Food & Coffee' | 'Entertainment' | 'Gaming' | 'Prepaid';
+  category: 'Shopping' | 'Food & Groceries' | 'Sports & Leisure' | 'Gaming & Tech';
   description: string;
   denominations: number[];
   accentGradient: string;

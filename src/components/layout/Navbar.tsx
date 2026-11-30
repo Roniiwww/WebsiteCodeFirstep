@@ -29,7 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About Us' },
     { id: 'explore', label: 'Opportunities' },
-    { id: 'store', label: 'Store' },
+    ...(isAuthenticated && user ? [{ id: 'store', label: 'Store' }] : []),
     { id: 'donate', label: 'Donate' },
     { id: 'contact', label: 'Contact' },
     { id: 'signup', label: 'Sign Up' }
