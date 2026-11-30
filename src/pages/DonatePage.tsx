@@ -15,9 +15,10 @@ import {
   Mail,
   ArrowRight,
   AlertCircle,
-  Target
+  Target,
+  RotateCcw,
+  ExternalLink
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 
 interface DonatePageProps {
   onNavigate: (page: string, params?: any) => void;
@@ -27,6 +28,7 @@ interface DonatePageProps {
 const DONATIONS_KEY = 'giveback_donations_v1';
 const GOAL_EUR = 2000;
 const PRESET_AMOUNTS = [10, 25, 50, 100, 250];
+const RED_CROSS_DONATE_URL = 'https://www.kksh.org.al/dhuroni/';
 const ALBANIAN_RED_CROSS = {
   name: 'Albanian Red Cross',
   focus: 'Kryqi i Kuq Shqiptar — Humanitarian & Emergency Relief'
@@ -103,7 +105,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
   const sponsoredCredits = Math.round(effectiveAmount * 10);
   const sponsoredHours = Math.round((sponsoredCredits / CREDITS_PER_HOUR) * 10) / 10;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setEmailNotice('');
@@ -113,15 +115,10 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
       return;
     }
 
-    const cleanName = isAnonymous ? 'Anonymous Supporter' : donorName.trim();
+    const cleanName = isAnonymous ? 'Anonymous Supporter' : donorName.trim() || 'Community Supporter';
     const cleanEmail = donorEmail.trim();
 
-    if (!isAnonymous && !cleanName) {
-      setError(t('Please enter your name or select "Give anonymously".'));
-      return;
-    }
-
-    if (!cleanEmail || !cleanEmail.includes('@')) {
+    if (cleanEmail && !cleanEmail.includes('@')) {
       setError(t('Please enter a valid email address for your receipt.'));
       return;
     }
@@ -129,48 +126,8 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
     setSubmitting(true);
 
     const receiptNumber = generateReceiptNumber();
-    let emailedReceipt = false;
 
     try {
-      const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
-      const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
-
-      try {
-        const res = await fetch('/api/donation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            donorName: cleanName,
-            donorEmail: cleanEmail,
-            amountUsd: effectiveAmount,
-            frequency,
-            cause,
-            receiptNumber,
-            dedicationNote: dedicationNote.trim(),
-            emailDonor: emailReceipt,
-            smtpUser: savedSmtpUser,
-            smtpPass: savedSmtpPass
-          })
-        });
-
-        const raw = await res.text();
-        let data: any = {};
-        try {
-          data = raw ? JSON.parse(raw) : {};
-        } catch {
-          data = {};
-        }
-
-        if (res.ok && data.success) {
-          emailedReceipt = Boolean(data.donorEmailed);
-          if (emailReceipt && data.donorEmailed) {
-            setEmailNotice(`A receipt email was sent to ${cleanEmail}.`);
-          }
-        }
-      } catch {
-        // Optional email dispatch failure should not block recording the donation toward the €2,000 goal
-      }
-
       const record: DonationRecord = {
         id: `don-${Date.now()}`,
         receiptNumber,
@@ -184,22 +141,49 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
         method: 'direct',
         dedicationNote: dedicationNote.trim() || undefined,
         createdAt: new Date().toISOString(),
-        emailedReceipt
+        emailedReceipt: false
       };
 
-      setDonations((prev) => [record, ...prev]);
-      setCompletedReceipt(record);
+      const nextDonations = [record, ...donations];
+      setDonations(nextDonations);
+      localStorage.setItem(DONATIONS_KEY, JSON.stringify(nextDonations));
 
-      confetti({
-        particleCount: 95,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+      if (cleanEmail && emailReceipt) {
+        const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
+        const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
+
+        fetch('/api/donation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            donorName: cleanName,
+            donorEmail: cleanEmail,
+            amountUsd: effectiveAmount,
+            frequency,
+            cause,
+            receiptNumber,
+            dedicationNote: dedicationNote.trim(),
+            emailDonor: emailReceipt,
+            smtpUser: savedSmtpUser,
+            smtpPass: savedSmtpPass
+          })
+        }).catch(() => {});
+      }
+
+      window.location.assign(RED_CROSS_DONATE_URL);
     } catch {
       setError('Something went wrong saving your donation. Please try again.');
-    } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleResetDonations = () => {
+    setDonations([]);
+    localStorage.setItem(DONATIONS_KEY, '[]');
+    setCompletedReceipt(null);
+    setError('');
+    setEmailNotice('');
   };
 
   const handleCopyReceipt = (text: string) => {
@@ -555,11 +539,10 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
                 {!isAnonymous && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Full Name *
+                      Full Name (Optional)
                     </label>
                     <input
                       type="text"
-                      required={!isAnonymous}
                       placeholder="e.g. Alex Morgan"
                       value={donorName}
                       onChange={(e) => setDonorName(e.target.value)}
@@ -570,11 +553,10 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
 
                 <div className={isAnonymous ? 'sm:col-span-2' : ''}>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email for Receipt *
+                    Email for Receipt (Optional)
                   </label>
                   <input
                     type="email"
-                    required
                     placeholder="you@example.com"
                     value={donorEmail}
                     onChange={(e) => setDonorEmail(e.target.value)}
@@ -616,7 +598,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
               {submitting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Recording Donation...</span>
+                  <span>Redirecting to Red Cross...</span>
                 </>
               ) : (
                 <>
@@ -626,6 +608,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
                       frequency === 'monthly' ? ' / mo' : ''
                     }`}
                   </span>
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </>
               )}
             </button>
@@ -726,6 +709,16 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
           </div>
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={handleResetDonations}
+        title={t('Reset Donations')}
+        className="fixed bottom-4 left-4 z-30 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/95 hover:bg-rose-50 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-200 shadow-sm backdrop-blur-sm text-[11px] font-semibold transition"
+      >
+        <RotateCcw className="w-3 h-3" />
+        <span>Reset Donations</span>
+      </button>
     </div>
   );
 };
