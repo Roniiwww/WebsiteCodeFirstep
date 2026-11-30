@@ -142,10 +142,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <li>
                 <button 
                   onClick={() => window.dispatchEvent(new Event('giveback_open_cookie_modal'))}
-                  className="text-left hover:text-white transition text-amber-400/90 hover:text-amber-300 flex items-center gap-1.5"
+                  className="text-left hover:text-white transition"
                 >
-                  <span>Cookie Settings</span>
-                  <span className="text-[10px]">🍪</span>
+                  Cookie Preferences
                 </button>
               </li>
               <li>
@@ -193,27 +192,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         </div>
 
-        {/* Official Humanitarian Partners */}
+        {/* Official Humanitarian Partner */}
         <div className="py-5 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2 text-slate-300 font-semibold">
             <HeartHandshake className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Partnered with FEBA and Albanian Red Cross</span>
+            <span>Partnered with Albanian Red Cross</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <div className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-100">
-              <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 shadow-xs">
-                <img
-                  src="/logos/feba.svg"
-                  alt="FEBA — European Food Banks Federation logo"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="leading-tight">
-                <div className="font-bold text-xs text-white">FEBA</div>
-                <div className="text-[10px] text-slate-400">European Food Banks Federation</div>
-              </div>
-            </div>
-
             <div className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-100">
               <div className="w-8 h-8 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0 shadow-xs">
                 <img

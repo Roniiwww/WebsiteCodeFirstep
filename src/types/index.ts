@@ -122,7 +122,7 @@ export interface DonationRecord {
   amountUsd: number;
   frequency: 'one-time' | 'monthly';
   cause: string;
-  method: 'stripe-checkout' | 'bank-transfer' | 'foundation-grant';
+  method?: 'stripe-checkout' | 'bank-transfer' | 'foundation-grant' | 'direct';
   dedicationNote?: string;
   createdAt: string;
   emailedReceipt?: boolean;

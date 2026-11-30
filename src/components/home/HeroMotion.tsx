@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
+import { useLanguage } from '../../context/LanguageContext';
+import { Language } from '../../i18n/translations';
 
 /**
  * Authoritative Figma motion parameters extracted via `get_motion_context`
@@ -60,26 +62,83 @@ interface AnimatedWordSegment {
   darkAccent?: string;
 }
 
-const HERO_HEADING_WORDS: readonly AnimatedWordSegment[] = [
-  { text: 'Connect' },
-  { text: 'goodwill' },
-  { text: 'with' },
-  {
-    text: 'urgent',
-    lightAccent: 'from-blue-700 to-blue-600',
-    darkAccent: 'from-sky-300 to-cyan-200',
+const HERO_HEADING_COPY: Record<
+  Language,
+  { fullText: string; words: readonly AnimatedWordSegment[] }
+> = {
+  en: {
+    fullText: 'Connect goodwill with urgent community need.',
+    words: [
+      { text: 'Connect' },
+      { text: 'goodwill' },
+      { text: 'with' },
+      {
+        text: 'urgent',
+        lightAccent: 'from-blue-700 to-blue-600',
+        darkAccent: 'from-sky-300 to-cyan-200',
+      },
+      {
+        text: 'community',
+        lightAccent: 'from-blue-600 via-teal-600 to-emerald-600',
+        darkAccent: 'from-cyan-200 via-teal-300 to-emerald-300',
+      },
+      {
+        text: 'need.',
+        lightAccent: 'from-emerald-600 to-emerald-500',
+        darkAccent: 'from-emerald-300 to-emerald-200',
+      },
+    ],
   },
-  {
-    text: 'community',
-    lightAccent: 'from-blue-600 via-teal-600 to-emerald-600',
-    darkAccent: 'from-cyan-200 via-teal-300 to-emerald-300',
+  sq: {
+    fullText: 'Lidhni vullnetin e mirë me nevojat urgjente të komunitetit.',
+    words: [
+      { text: 'Lidhni' },
+      { text: 'vullnetin' },
+      { text: 'e mirë' },
+      { text: 'me' },
+      {
+        text: 'nevojat',
+        lightAccent: 'from-blue-700 to-blue-600',
+        darkAccent: 'from-sky-300 to-cyan-200',
+      },
+      {
+        text: 'urgjente',
+        lightAccent: 'from-blue-600 via-teal-600 to-emerald-600',
+        darkAccent: 'from-cyan-200 via-teal-300 to-emerald-300',
+      },
+      {
+        text: 'të komunitetit.',
+        lightAccent: 'from-emerald-600 to-emerald-500',
+        darkAccent: 'from-emerald-300 to-emerald-200',
+      },
+    ],
   },
-  {
-    text: 'need.',
-    lightAccent: 'from-emerald-600 to-emerald-500',
-    darkAccent: 'from-emerald-300 to-emerald-200',
+  mk: {
+    fullText: 'Поврзете ја добрата волја со итните потреби на заедницата.',
+    words: [
+      { text: 'Поврзете' },
+      { text: 'ја' },
+      { text: 'добрата' },
+      { text: 'волја' },
+      { text: 'со' },
+      {
+        text: 'итните',
+        lightAccent: 'from-blue-700 to-blue-600',
+        darkAccent: 'from-sky-300 to-cyan-200',
+      },
+      {
+        text: 'потреби',
+        lightAccent: 'from-blue-600 via-teal-600 to-emerald-600',
+        darkAccent: 'from-cyan-200 via-teal-300 to-emerald-300',
+      },
+      {
+        text: 'на заедницата.',
+        lightAccent: 'from-emerald-600 to-emerald-500',
+        darkAccent: 'from-emerald-300 to-emerald-200',
+      },
+    ],
   },
-];
+};
 
 interface AnimatedHeroHeadingProps {
   className?: string;
@@ -94,17 +153,21 @@ export const AnimatedHeroHeading: React.FC<AnimatedHeroHeadingProps> = ({
   className,
   variant = 'dark',
 }) => {
+  const { lang } = useLanguage();
+  const copy = HERO_HEADING_COPY[lang] || HERO_HEADING_COPY.en;
+
   return (
     <h1
       className={className}
-      aria-label="Connect goodwill with urgent community need."
+      aria-label={copy.fullText}
+      data-no-translate="true"
     >
-      <span className="sr-only">Connect goodwill with urgent community need.</span>
+      <span className="sr-only">{copy.fullText}</span>
       <span aria-hidden="true" className="inline">
-        {HERO_HEADING_WORDS.map((word, index) => {
+        {copy.words.map((word, index) => {
           const gradient = variant === 'dark' ? word.darkAccent : word.lightAccent;
           return (
-            <React.Fragment key={`${word.text}-${index}`}>
+            <React.Fragment key={`${lang}-${word.text}-${index}`}>
               <motion.span
                 className={
                   gradient
@@ -131,7 +194,7 @@ export const AnimatedHeroHeading: React.FC<AnimatedHeroHeadingProps> = ({
               >
                 {word.text}
               </motion.span>
-              {index < HERO_HEADING_WORDS.length - 1 ? ' ' : null}
+              {index < copy.words.length - 1 ? ' ' : null}
             </React.Fragment>
           );
         })}

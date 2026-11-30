@@ -90,33 +90,24 @@ async function sendDonationReceiptEmail(
   const safeCause = escapeHtml(params.cause);
   const safeReceipt = escapeHtml(params.receiptNumber);
   const safeNote = escapeHtml(params.dedicationNote || '');
-  const formattedAmount = `$${params.amountUsd.toFixed(2)}${params.frequency === 'monthly' ? ' / month' : ''}`;
+  const formattedAmount = `€${params.amountUsd.toFixed(2)}${params.frequency === 'monthly' ? ' / month' : ''}`;
   const label = params.isOwnerCopy
-    ? params.isPaidStripe
-      ? 'New Stripe Donation Receipt (Owner Copy)'
-      : 'New Donation Pledge Receipt (Owner Copy)'
-    : params.isPaidStripe
-    ? 'Stripe Payment Receipt'
-    : 'Donation Pledge Confirmation';
-  const methodDisplay =
-    params.methodLabel || (params.isPaidStripe ? 'Stripe Checkout' : 'Pledge Checkout');
-  const footerNote = params.isPaidStripe
-    ? 'Processed securely via GiveBack™ Stripe Checkout.'
-    : 'Recorded via GiveBack™ pledge checkout.';
+    ? 'New Donation Receipt (Owner Copy)'
+    : 'Official Donation Confirmation';
+  const methodDisplay = params.methodLabel || '';
+  const footerNote = 'Recorded via GiveBack™ Donations.';
 
   const transporter = createGmailTransporter(creds);
   await transporter.sendMail({
     from: `"GiveBack™ Donations" <${creds.user}>`,
     to: params.recipient,
-    subject: `${params.isOwnerCopy ? '[GiveBack Receipt Copy] ' : 'GiveBack™ '}${
-      params.isPaidStripe ? 'Stripe Payment Receipt' : 'Donation Confirmation'
-    } (${safeReceipt}) — ${formattedAmount}`,
+    subject: `${params.isOwnerCopy ? '[GiveBack Receipt Copy] ' : 'GiveBack™ '}Donation Confirmation (${safeReceipt}) — ${formattedAmount}`,
     text: [
       params.isOwnerCopy
         ? `GiveBack™ received a ${params.frequency} contribution of ${formattedAmount} from ${params.donorName} (${params.donorEmail}).`
         : `Thank you, ${params.donorName}, for your ${params.frequency} contribution of ${formattedAmount} to GiveBack™!`,
       `Receipt ID: ${params.receiptNumber}`,
-      `Payment Method: ${methodDisplay}`,
+      methodDisplay ? `Payment Method: ${methodDisplay}` : '',
       `Donor: ${params.donorName} (${params.donorEmail})`,
       `Selected Charity: ${params.cause}`,
       params.dedicationNote ? `Dedication / Note: ${params.dedicationNote}` : '',
@@ -135,10 +126,10 @@ async function sendDonationReceiptEmail(
           <p style="margin: 0 0 10px 0;">${
             params.isOwnerCopy
               ? `New contribution received from <strong>${safeName}</strong> (<a href="mailto:${safeDonorEmail}" style="color: #2563eb;">${safeDonorEmail}</a>).`
-              : `Thank you, <strong>${safeName}</strong>, for supporting community mutual aid.`
+              : `Thank you, <strong>${safeName}</strong>, for supporting Albanian Red Cross humanitarian efforts.`
           }</p>
           <p style="margin: 0 0 6px 0;"><strong>Receipt ID:</strong> <span style="font-family: monospace;">${safeReceipt}</span></p>
-          <p style="margin: 0 0 6px 0;"><strong>Payment Method:</strong> ${escapeHtml(methodDisplay)}</p>
+          ${methodDisplay ? `<p style="margin: 0 0 6px 0;"><strong>Payment Method:</strong> ${escapeHtml(methodDisplay)}</p>` : ''}
           <p style="margin: 0 0 6px 0;"><strong>Amount:</strong> ${escapeHtml(formattedAmount)}</p>
           <p style="margin: 0 0 6px 0;"><strong>Selected Charity:</strong> ${safeCause}</p>
           ${safeNote ? `<p style="margin: 8px 0 0 0;"><strong>Dedication:</strong> <em>"${safeNote}"</em></p>` : ''}
@@ -392,7 +383,7 @@ export async function handleDonation(
     const donorEmail = String(parsed.donorEmail || '').trim();
     const amountUsd = Number(parsed.amountUsd || 0);
     const frequency = parsed.frequency === 'monthly' ? 'monthly' : 'one-time';
-    const cause = String(parsed.cause || 'Doctors Without Borders (MSF)').trim();
+    const cause = String(parsed.cause || 'Albanian Red Cross').trim();
     const receiptNumber = String(parsed.receiptNumber || '').trim();
     const dedicationNote = String(parsed.dedicationNote || '').trim();
     const emailDonor = parsed.emailDonor !== false;
@@ -401,7 +392,7 @@ export async function handleDonation(
         ? 'Bank / Wire Transfer'
         : parsed.method === 'foundation-grant'
         ? 'Sponsor Grant'
-        : 'Pledge Checkout';
+        : '';
 
     if (!EMAIL_PATTERN.test(donorEmail)) {
       return { status: 400, body: { success: false, error: 'Please provide a valid donor email address.' } };

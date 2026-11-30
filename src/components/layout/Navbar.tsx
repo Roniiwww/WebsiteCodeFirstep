@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { Language, LANGUAGE_LABELS, LANGUAGE_NAMES } from '../../i18n/translations';
 import { 
   HeartHandshake, 
   Menu, 
@@ -12,7 +14,8 @@ import {
   Sparkles,
   ChevronDown,
   ShieldCheck,
-  Gift
+  Gift,
+  Globe
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -22,17 +25,18 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
   const { user, isAuthenticated, logout, openAuthModal } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   const navLinks = [
-    { id: 'home', label: 'Home' },
-    { id: 'about', label: 'About Us' },
-    { id: 'explore', label: 'Opportunities' },
-    ...(isAuthenticated && user ? [{ id: 'store', label: 'Store' }] : []),
-    { id: 'donate', label: 'Donate' },
-    { id: 'contact', label: 'Contact' },
-    { id: 'signup', label: 'Sign Up' }
+    { id: 'home', label: t('Home') },
+    { id: 'about', label: t('About Us') },
+    { id: 'explore', label: t('Opportunities') },
+    ...(isAuthenticated && user ? [{ id: 'store', label: t('Store') }] : []),
+    { id: 'donate', label: t('Donate') },
+    { id: 'contact', label: t('Contact') },
+    { id: 'signup', label: t('Sign Up') }
   ];
 
   const handleNavClick = (pageId: string, params?: any) => {
@@ -59,7 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
               <HeartHandshake className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1" data-no-translate="true">
                 <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 group-hover:text-blue-600 transition">
                   Give<span className="text-emerald-600">Back</span>
                 </span>
@@ -68,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
                 </span>
               </div>
               <p className="hidden xl:block text-[9px] text-slate-400 font-medium tracking-wide -mt-0.5">
-                Connecting Goodwill & Community Need
+                {t('Connecting Goodwill & Community Need')}
               </p>
             </div>
           </a>
@@ -100,6 +104,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Compact EN / SQ / MK Language Switcher */}
+            <div
+              role="group"
+              aria-label="Language"
+              data-no-translate="true"
+              className="hidden sm:inline-flex items-center h-8 p-0.5 rounded-lg bg-slate-100 border border-slate-200 shrink-0"
+            >
+              {(['en', 'sq', 'mk'] as Language[]).map((code) => {
+                const active = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    title={LANGUAGE_NAMES[code]}
+                    aria-pressed={active}
+                    className={`h-7 px-2 rounded-md text-[11px] font-bold tracking-wide transition ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/70'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    {LANGUAGE_LABELS[code]}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Post Request CTA - only visible if logged in with an account */}
             {user && (
               <button
@@ -263,6 +295,36 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
                 </a>
               );
             })}
+          </div>
+
+          <div
+            data-no-translate="true"
+            className="pt-2 pb-1 flex items-center justify-between gap-2"
+          >
+            <span className="text-xs font-semibold text-slate-500 inline-flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5" />
+              <span>EN / SQ / MK</span>
+            </span>
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+              {(['en', 'sq', 'mk'] as Language[]).map((code) => {
+                const active = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    aria-pressed={active}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    {LANGUAGE_NAMES[code]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">

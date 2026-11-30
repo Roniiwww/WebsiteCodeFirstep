@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Phone,
-  MapPin,
   Send,
   CheckCircle,
   AlertCircle,
@@ -117,33 +115,9 @@ export const ContactPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Contact Info Cards */}
-        <div className="space-y-4">
-          <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-              <Phone className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-slate-900">Toll-Free Volunteer Hotline</h3>
-            <p className="text-xs text-slate-500">Immediate telephone support for volunteers & urgent needs</p>
-            <p className="text-sm font-bold text-brand-600">+1 (800) 448-3222 (GIVEBACK)</p>
-          </div>
-
-          <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <MapPin className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-slate-900">Global Foundation Headquarters</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              GiveBack Global Foundation Inc.<br />
-              100 Montgomery Street, Suite 1800<br />
-              San Francisco, CA 94104, USA
-            </p>
-          </div>
-        </div>
-
+      <div className="max-w-2xl mx-auto">
         {/* Form Column */}
-        <div className="lg:col-span-2">
+        <div>
           <div className="bg-white p-8 sm:p-10 rounded-3xl border border-slate-200 shadow-xl space-y-4">
             {error && (
               <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">

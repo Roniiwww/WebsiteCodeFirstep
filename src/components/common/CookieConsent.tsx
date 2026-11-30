@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Cookie, 
-  ShieldCheck, 
-  X, 
-  Check, 
-  Settings2, 
+import {
+  ShieldCheck,
+  X,
+  Check,
+  Settings2,
   SlidersHorizontal,
-  ExternalLink,
-  ChevronRight,
   Info
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const STORAGE_KEY = 'giveback_cookie_consent_v1';
 
@@ -21,7 +19,7 @@ export interface CookiePreferences {
 }
 
 export const CookieConsent: React.FC = () => {
-  const [hasConsented, setHasConsented] = useState<boolean>(true); // initially true to avoid flash
+  const { t } = useLanguage();
   const [showBanner, setShowBanner] = useState<boolean>(false);
   const [showModal, setShowModal] = useState<boolean>(false);
 
@@ -36,16 +34,12 @@ export const CookieConsent: React.FC = () => {
         const parsed: CookiePreferences = JSON.parse(saved);
         setFunctional(parsed.functional ?? true);
         setAnalytics(parsed.analytics ?? true);
-        setHasConsented(true);
         setShowBanner(false);
       } else {
-        setHasConsented(false);
-        // Display banner after slight delay for smooth page entrance
-        const timer = setTimeout(() => setShowBanner(true), 600);
+        const timer = setTimeout(() => setShowBanner(true), 500);
         return () => clearTimeout(timer);
       }
     } catch {
-      setHasConsented(false);
       setShowBanner(true);
     }
   }, []);
@@ -70,7 +64,6 @@ export const CookieConsent: React.FC = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     setFunctional(prefs.functional);
     setAnalytics(prefs.analytics);
-    setHasConsented(true);
     setShowBanner(false);
     setShowModal(false);
   };
@@ -89,129 +82,122 @@ export const CookieConsent: React.FC = () => {
 
   return (
     <>
-      {/* 1. FLOATING BOTTOM BANNER */}
+      {/* 1. CLEAN PROFESSIONAL COOKIE NOTICE */}
       {showBanner && !showModal && (
-        <aside 
-          aria-label="Cookie consent banner"
-          className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-6 md:left-auto md:right-6 md:max-w-xl z-50 animate-in fade-in slide-in-from-bottom-5 duration-300"
+        <aside
+          aria-label="Cookie & Privacy Notice"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
-          <div className="bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-2xl rounded-3xl p-5 sm:p-6 text-slate-800">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-amber-900/15">
-                <Cookie className="w-6 h-6 animate-pulse" />
+          <div className="bg-white border border-slate-200 shadow-lg rounded-xl p-4 sm:p-5 text-slate-800 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
+                <h3 className="font-semibold text-slate-900 text-sm">
+                  {t('Cookie & Privacy Notice')}
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowBanner(false)}
+                aria-label={t('Close')}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-100 transition -mr-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-              <div className="flex-1 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-1.5">
-                    <span>We respect your privacy</span>
-                    <span className="text-amber-500 font-normal text-xs">🍪</span>
-                  </h3>
-                  <button
-                    onClick={() => setShowBanner(false)}
-                    aria-label="Dismiss banner"
-                    className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition -mr-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {t('We use essential cookies to maintain secure sessions and optional cookies to remember your language and preferences.')}
+            </p>
 
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  GiveBack™ uses cookies to keep your session secure and ensure volunteer matching operates smoothly. We never sell your personal information or track you across third-party websites.
-                </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={handleAcceptAll}
+                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg transition"
+              >
+                {t('Accept all')}
+              </button>
 
-                <div className="pt-2 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleAcceptAll}
-                    className="px-4 py-2 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 transition transform active:scale-95"
-                  >
-                    Accept All Cookies
-                  </button>
+              <button
+                type="button"
+                onClick={handleAcceptEssentialOnly}
+                className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition"
+              >
+                {t('Essential only')}
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={handleAcceptEssentialOnly}
-                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
-                  >
-                    Essential Only
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(true)}
-                    className="px-3 py-2 text-slate-500 hover:text-slate-800 font-semibold text-xs rounded-xl hover:bg-slate-50 transition flex items-center gap-1"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Customize</span>
-                  </button>
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowModal(true)}
+                className="px-2.5 py-2 text-slate-500 hover:text-slate-900 font-medium text-xs rounded-lg hover:bg-slate-100 transition inline-flex items-center gap-1.5"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>{t('Preferences')}</span>
+              </button>
             </div>
           </div>
         </aside>
       )}
 
-      {/* 2. RE-OPEN COOKIE PREFERENCES PILL: Available in the site footer under About & Legal */}
-
-      {/* 3. DETAILED COOKIE PREFERENCES MODAL */}
+      {/* 2. COOKIE PREFERENCES MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div 
-            className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setShowModal(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="p-6 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-                  <Cookie className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-slate-900 text-lg leading-tight">
-                    Cookie & Privacy Preferences
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Manage how GiveBack™ uses cookies on your device
-                  </p>
-                </div>
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="font-semibold text-slate-900 text-base leading-tight">
+                  {t('Cookie Preferences')}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {t('Manage your privacy and cookie settings')}
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
+                aria-label={t('Close')}
                 className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Scrollable Categories List */}
-            <div className="p-6 overflow-y-auto space-y-4 text-xs">
-              <p className="text-slate-600 leading-relaxed">
-                We believe in full transparency. When you browse GiveBack™, small files called cookies help keep you authenticated, remember your preferences, and maintain high performance.
-              </p>
-
-              {/* Category 1: Strictly Necessary */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
+            {/* Categories List */}
+            <div className="p-6 overflow-y-auto space-y-3.5 text-xs">
+              {/* Strictly Necessary */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span className="font-bold text-slate-900 text-sm">Strictly Necessary Cookies</span>
+                    <ShieldCheck className="w-4 h-4 text-slate-700" />
+                    <span className="font-semibold text-slate-900 text-sm">
+                      {t('Strictly Necessary Cookies')}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    Always Active
+                  <span className="text-[11px] font-semibold text-slate-600 bg-white px-2.5 py-0.5 rounded-md border border-slate-200">
+                    {t('Always Active')}
                   </span>
                 </div>
                 <p className="text-slate-600 leading-relaxed">
-                  Required for core platform functionality: authenticating your login session, CSRF security verification, and processing volunteer applications. Cannot be deactivated.
+                  {t('Required for core platform functionality such as authentication, security, and volunteer application state.')}
                 </p>
               </div>
 
-              {/* Category 2: Functional & Preferences */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
+              {/* Functional & Language */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Settings2 className="w-4 h-4 text-blue-600" />
-                    <span className="font-bold text-slate-900 text-sm">Functional & Preference Cookies</span>
+                    <Settings2 className="w-4 h-4 text-slate-700" />
+                    <span className="font-semibold text-slate-900 text-sm">
+                      {t('Functional & Language Preferences')}
+                    </span>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
@@ -220,20 +206,22 @@ export const CookieConsent: React.FC = () => {
                       onChange={(e) => setFunctional(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    <div className="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div>
                   </label>
                 </div>
                 <p className="text-slate-600 leading-relaxed">
-                  Enables GiveBack™ to remember your preferred volunteer cause filters, location proximity radius, and bookmarked opportunities.
+                  {t('Remembers your selected language (English, Albanian, Macedonian), filters, and saved opportunities.')}
                 </p>
               </div>
 
-              {/* Category 3: Analytics & Community Insights */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
+              {/* Performance & Analytics */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Info className="w-4 h-4 text-amber-600" />
-                    <span className="font-bold text-slate-900 text-sm">Performance & Analytics Cookies</span>
+                    <Info className="w-4 h-4 text-slate-700" />
+                    <span className="font-semibold text-slate-900 text-sm">
+                      {t('Performance & Analytics')}
+                    </span>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
@@ -242,47 +230,40 @@ export const CookieConsent: React.FC = () => {
                       onChange={(e) => setAnalytics(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    <div className="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div>
                   </label>
                 </div>
                 <p className="text-slate-600 leading-relaxed">
-                  Provides anonymous insights on high-demand volunteer categories, helping us allocate support and ensure urgent community needs are answered rapidly.
+                  {t('Provides aggregated, anonymous insights so we can improve responsiveness for urgent community needs.')}
                 </p>
-              </div>
-
-              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl text-blue-900 text-[11px] flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                <span>
-                  GiveBack™ complies with GDPR, CCPA, and COPPA privacy standards. We do not sell or monetize personal data under any circumstances.
-                </span>
               </div>
             </div>
 
             {/* Footer Actions */}
-            <div className="p-4 sm:p-6 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={handleAcceptEssentialOnly}
-                className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-200 transition"
+                className="w-full sm:w-auto px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-200/70 transition"
               >
-                Reject All Optional
+                {t('Essential only')}
               </button>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={handleAcceptAll}
-                  className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl transition"
+                  className="flex-1 sm:flex-none px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition"
                 >
-                  Accept All
+                  {t('Accept all')}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveCustom}
-                  className="flex-1 sm:flex-none px-5 py-2.5 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-1.5"
+                  className="flex-1 sm:flex-none px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded-lg transition inline-flex items-center justify-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>Save Preferences</span>
+                  <span>{t('Save preferences')}</span>
                 </button>
               </div>
             </div>

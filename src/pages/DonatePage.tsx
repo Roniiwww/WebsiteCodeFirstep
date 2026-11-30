@@ -2,22 +2,20 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { DonationRecord } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { CREDITS_PER_HOUR } from '../context/OpportunitiesContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Heart,
-  HeartHandshake,
   ShieldCheck,
   CheckCircle2,
   Gift,
   Sparkles,
-  CreditCard,
-  Landmark,
-  FileText,
   Printer,
   Copy,
   Check,
   Mail,
   ArrowRight,
-  AlertCircle
+  AlertCircle,
+  Target
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -27,38 +25,33 @@ interface DonatePageProps {
 }
 
 const DONATIONS_KEY = 'giveback_donations_v1';
+const GOAL_EUR = 2000;
 const PRESET_AMOUNTS = [10, 25, 50, 100, 250];
-const CHARITY_PARTNERS = [
-  { name: 'Doctors Without Borders (MSF)', focus: 'Emergency Medical Aid' },
-  { name: 'UNICEF Europe & Central Asia', focus: 'Children & Education' },
-  { name: 'Save the Children Europe', focus: 'Youth & Family Protection' },
-  { name: 'European Food Banks Federation (FEBA)', focus: 'Food Security & Hunger Relief' },
-  { name: 'WWF European Policy Programme', focus: 'Climate & Nature Protection' },
-  { name: 'Kryqi i Kuq Shqiptar (Albanian Red Cross)', focus: 'Disaster & First Aid Relief' },
-  { name: 'Schweizerisches Rotes Kreuz (Swiss Red Cross)', focus: 'Health & Humanitarian Aid' },
-  { name: 'Les Restos du Cœur', focus: 'Community Meals & Winter Aid' },
-  { name: 'Berliner Tafel e.V.', focus: 'Food Rescue & Pantries' },
-  { name: 'Plastic Whale Foundation Amsterdam', focus: 'Clean Rivers & Urban Seas' },
-  { name: 'Comunità di Sant’Egidio Roma', focus: 'Elder Care & Housing Support' },
-  { name: 'Banco de Alimentos de Madrid', focus: 'Local Hunger Relief' },
-  { name: 'Die Wiener Tafel', focus: 'Zero-Waste Food Distribution' }
-];
+const ALBANIAN_RED_CROSS = {
+  name: 'Albanian Red Cross',
+  focus: 'Kryqi i Kuq Shqiptar — Humanitarian & Emergency Relief'
+};
 
 function generateReceiptNumber(): string {
   const num = Math.floor(100000 + Math.random() * 900000);
   return `GB-DON-${num}`;
 }
 
-export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause }) => {
+function formatEuro(value: number): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: value % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2
+  });
+}
+
+export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [frequency, setFrequency] = useState<'one-time' | 'monthly'>('one-time');
   const [selectedPreset, setSelectedPreset] = useState<number | 'custom'>(25);
   const [customAmount, setCustomAmount] = useState<string>('25');
-  const [cause, setCause] = useState<string>(
-    initialCause || CHARITY_PARTNERS[0].name
-  );
-  const [method, setMethod] = useState<'stripe-checkout' | 'bank-transfer' | 'foundation-grant'>('stripe-checkout');
+  const cause = ALBANIAN_RED_CROSS.name;
   const [donorName, setDonorName] = useState<string>(user?.name || '');
   const [donorEmail, setDonorEmail] = useState<string>(user?.email || '');
   const [isAnonymous, setIsAnonymous] = useState<boolean>(false);
@@ -66,7 +59,6 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
   const [emailReceipt, setEmailReceipt] = useState<boolean>(true);
 
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [verifyingStripe, setVerifyingStripe] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [emailNotice, setEmailNotice] = useState<string>('');
   const [completedReceipt, setCompletedReceipt] = useState<DonationRecord | null>(null);
@@ -85,120 +77,22 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
     localStorage.setItem(DONATIONS_KEY, JSON.stringify(donations));
   }, [donations]);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const stripeCanceled = params.get('stripe_canceled');
-    const sessionId = params.get('session_id');
+  const totalRaisedEur = useMemo(
+    () => donations.reduce((sum, d) => sum + (Number(d.amountUsd) || 0), 0),
+    [donations]
+  );
 
-    const stripQueryParam = (key: string) => {
-      const nextParams = new URLSearchParams(window.location.search);
-      nextParams.delete(key);
-      const nextSearch = nextParams.toString();
-      const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-      window.history.replaceState(null, '', cleanUrl);
-    };
+  const progressPct = useMemo(
+    () => Math.min(100, (totalRaisedEur / GOAL_EUR) * 100),
+    [totalRaisedEur]
+  );
 
-    if (stripeCanceled === '1') {
-      setError('Stripe checkout was canceled. No payment was charged.');
-      stripQueryParam('stripe_canceled');
-      return;
-    }
+  const displayPct = useMemo(
+    () => Math.round((totalRaisedEur / GOAL_EUR) * 1000) / 10,
+    [totalRaisedEur]
+  );
 
-    if (!sessionId) return;
-
-    let cancelled = false;
-    setVerifyingStripe(true);
-    setError('');
-    setEmailNotice('');
-
-    (async () => {
-      try {
-        const res = await fetch(`/api/checkout-session?session_id=${encodeURIComponent(sessionId)}`);
-        const raw = await res.text();
-        let data: any = {};
-        try {
-          data = raw ? JSON.parse(raw) : {};
-        } catch {
-          data = {};
-        }
-
-        if (cancelled) return;
-
-        if (!res.ok || !data.success) {
-          setError(data.error || 'Could not verify your Stripe Checkout session.');
-          stripQueryParam('session_id');
-          return;
-        }
-
-        if (!data.paid) {
-          setError(`Stripe payment status is "${data.paymentStatus || 'unpaid'}". No receipt recorded.`);
-          stripQueryParam('session_id');
-          return;
-        }
-
-        const record: DonationRecord = {
-          id: `stripe-${data.sessionId}`,
-          receiptNumber: data.receiptNumber,
-          userId: data.userId || user?.id,
-          donorName: data.donorName || 'Anonymous Supporter',
-          donorEmail: data.donorEmail || '',
-          isAnonymous: Boolean(data.isAnonymous),
-          amountUsd: Number(data.amountUsd) || 0,
-          frequency: data.frequency === 'monthly' ? 'monthly' : 'one-time',
-          cause: data.cause || CHARITY_PARTNERS[0].name,
-          method: 'stripe-checkout',
-          dedicationNote: data.dedicationNote || undefined,
-          createdAt: new Date().toISOString(),
-          emailedReceipt: Boolean(data.emailedReceipt)
-        };
-
-        let alreadyRecorded = false;
-        try {
-          const existingRaw = localStorage.getItem(DONATIONS_KEY);
-          const existingList: DonationRecord[] = existingRaw ? JSON.parse(existingRaw) : [];
-          alreadyRecorded = existingList.some(
-            (d) => d.id === record.id || d.receiptNumber === record.receiptNumber
-          );
-        } catch {
-          alreadyRecorded = false;
-        }
-
-        setDonations((prev) => {
-          if (prev.some((d) => d.id === record.id || d.receiptNumber === record.receiptNumber)) {
-            return prev;
-          }
-          return [record, ...prev];
-        });
-
-        setCompletedReceipt(record);
-        if (data.emailedReceipt && data.donorEmail) {
-          setEmailNotice(`A receipt email was sent to ${data.donorEmail}.`);
-        }
-
-        stripQueryParam('session_id');
-
-        if (!alreadyRecorded) {
-          confetti({
-            particleCount: 95,
-            spread: 70,
-            origin: { y: 0.6 }
-          });
-        }
-      } catch {
-        if (!cancelled) {
-          setError('Network error while verifying your Stripe payment.');
-        }
-      } finally {
-        if (!cancelled) {
-          setVerifyingStripe(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
+  const remainingEur = Math.max(0, GOAL_EUR - totalRaisedEur);
 
   const effectiveAmount = useMemo(() => {
     if (selectedPreset !== 'custom') return selectedPreset;
@@ -215,7 +109,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
     setEmailNotice('');
 
     if (effectiveAmount < 1) {
-      setError('Please enter a donation amount of at least $1.');
+      setError(t('Please enter a donation amount of at least €1.'));
       return;
     }
 
@@ -223,32 +117,39 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
     const cleanEmail = donorEmail.trim();
 
     if (!isAnonymous && !cleanName) {
-      setError('Please enter your name or select "Give anonymously".');
+      setError(t('Please enter your name or select "Give anonymously".'));
       return;
     }
 
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      setError('Please enter a valid email address for your receipt.');
+      setError(t('Please enter a valid email address for your receipt.'));
       return;
     }
 
     setSubmitting(true);
 
-    if (method === 'stripe-checkout') {
+    const receiptNumber = generateReceiptNumber();
+    let emailedReceipt = false;
+
+    try {
+      const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
+      const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
+
       try {
-        const res = await fetch('/api/create-checkout-session', {
+        const res = await fetch('/api/donation', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            donorName: cleanName,
+            donorEmail: cleanEmail,
             amountUsd: effectiveAmount,
             frequency,
             cause,
-            donorName: cleanName,
-            donorEmail: cleanEmail,
+            receiptNumber,
             dedicationNote: dedicationNote.trim(),
-            isAnonymous,
-            emailReceipt,
-            userId: user?.id
+            emailDonor: emailReceipt,
+            smtpUser: savedSmtpUser,
+            smtpPass: savedSmtpPass
           })
         });
 
@@ -260,70 +161,14 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
           data = {};
         }
 
-        if (!res.ok || !data.success || !data.url) {
-          setError(
-            data.error ||
-              (res.status === 404
-                ? 'Stripe Checkout endpoint (/api/create-checkout-session) returned 404. Ensure the api/ functions are deployed.'
-                : `Could not start Stripe Checkout (HTTP ${res.status}). Please verify STRIPE_SECRET_KEY in your server environment variables.`)
-          );
-          setSubmitting(false);
-          return;
+        if (res.ok && data.success) {
+          emailedReceipt = Boolean(data.donorEmailed);
+          if (emailReceipt && data.donorEmailed) {
+            setEmailNotice(`A receipt email was sent to ${cleanEmail}.`);
+          }
         }
-
-        window.location.assign(data.url);
-        return;
       } catch {
-        setError('Network error connecting to Stripe Checkout. Please try again.');
-        setSubmitting(false);
-        return;
-      }
-    }
-
-    const receiptNumber = generateReceiptNumber();
-    let emailedReceipt = false;
-
-    try {
-      const savedSmtpUser = localStorage.getItem('giveback_smtp_user') || '';
-      const savedSmtpPass = localStorage.getItem('giveback_smtp_pass') || '';
-
-      const res = await fetch('/api/donation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          donorName: cleanName,
-          donorEmail: cleanEmail,
-          amountUsd: effectiveAmount,
-          frequency,
-          cause,
-          receiptNumber,
-          dedicationNote: dedicationNote.trim(),
-          emailDonor: emailReceipt,
-          method,
-          smtpUser: savedSmtpUser,
-          smtpPass: savedSmtpPass
-        })
-      });
-
-      const raw = await res.text();
-      let data: any = {};
-      try {
-        data = raw ? JSON.parse(raw) : {};
-      } catch {
-        data = {};
-      }
-
-      if (res.ok && data.success) {
-        emailedReceipt = Boolean(data.donorEmailed);
-        if (emailReceipt && data.donorEmailed) {
-          setEmailNotice(`A pledge receipt email was sent to ${cleanEmail}.`);
-        } else if (data.ownerEmailed) {
-          setEmailNotice('Pledge recorded and confirmation logged with the GiveBack team.');
-        }
-      } else if (emailReceipt) {
-        setEmailNotice(
-          'Your pledge receipt was saved below (email dispatch unavailable on this server or SMTP error).'
-        );
+        // Optional email dispatch failure should not block recording the donation toward the €2,000 goal
       }
 
       const record: DonationRecord = {
@@ -336,7 +181,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
         amountUsd: effectiveAmount,
         frequency,
         cause,
-        method,
+        method: 'direct',
         dedicationNote: dedicationNote.trim() || undefined,
         createdAt: new Date().toISOString(),
         emailedReceipt
@@ -351,7 +196,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
         origin: { y: 0.6 }
       });
     } catch {
-      setError('Something went wrong saving your donation pledge. Please try again.');
+      setError('Something went wrong saving your donation. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -364,7 +209,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-12">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10">
       {/* Breadcrumb & Hero Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium justify-center">
@@ -391,12 +236,77 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
             Fuel Community Action & Volunteer Rewards
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Keep GiveBack™ 100% free for nonprofits and neighbors while sponsoring emergency local drives and volunteer gift-card rewards.
+            Keep GiveBack™ 100% free for nonprofits and neighbors while supporting Albanian Red Cross relief efforts.
           </p>
         </div>
       </div>
 
-      {/* Main Content: Receipt View, Verification Spinner, or Donation Form */}
+      {/* €2,000 Fundraising Goal Progress Bar */}
+      <section
+        aria-label="Albanian Red Cross Fundraising Goal"
+        className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 p-1.5 flex items-center justify-center shrink-0">
+              <img
+                src="/logos/albanian-red-cross.svg"
+                alt="Albanian Red Cross"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-700">
+                <Target className="w-3.5 h-3.5" />
+                <span>Goal: €2,000</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                Albanian Red Cross Fundraising Goal
+              </h2>
+              <p className="text-xs text-slate-500">
+                Every donation brings our community closer to our €2,000 humanitarian relief target.
+              </p>
+            </div>
+          </div>
+
+          <div className="sm:text-right shrink-0">
+            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              €{formatEuro(totalRaisedEur)}{' '}
+              <span className="text-sm font-semibold text-slate-400">/ €2,000</span>
+            </div>
+            <div className="text-xs font-bold text-emerald-700">
+              {displayPct}% •{' '}
+              {remainingEur > 0
+                ? `€${formatEuro(remainingEur)} remaining to reach goal`
+                : 'Goal Reached!'}
+            </div>
+          </div>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuenow={Math.round(progressPct)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80"
+        >
+          <div
+            className="h-full bg-gradient-to-r from-rose-600 via-rose-500 to-emerald-500 rounded-full transition-all duration-700 ease-out"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-medium">
+          <span>{`€${formatEuro(totalRaisedEur)} raised of €2,000 goal`}</span>
+          <span>
+            {donations.length === 1
+              ? '1 contribution recorded'
+              : `${donations.length} contributions recorded`}
+          </span>
+        </div>
+      </section>
+
+      {/* Main Content: Receipt View or Donation Form */}
       {completedReceipt ? (
         <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-10 space-y-6 text-center">
           <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto ring-8 ring-emerald-50">
@@ -408,13 +318,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               Thank You for Your Generosity!
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
-              Your {completedReceipt.frequency}{' '}
-              {completedReceipt.method === 'stripe-checkout' ? 'contribution' : 'pledge'} of{' '}
-              <strong className="text-slate-900">${completedReceipt.amountUsd.toFixed(2)}</strong> to{' '}
-              <strong className="text-blue-700">{completedReceipt.cause}</strong> has been{' '}
-              {completedReceipt.method === 'stripe-checkout'
-                ? 'paid and verified via Stripe.'
-                : 'recorded.'}
+              €{completedReceipt.amountUsd.toFixed(2)} — {completedReceipt.cause}
             </p>
             {emailNotice && (
               <p className="text-xs text-emerald-700 font-medium pt-1">{emailNotice}</p>
@@ -424,23 +328,11 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
           <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-left text-xs space-y-2.5">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
               <span className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                {completedReceipt.method === 'stripe-checkout'
-                  ? 'Stripe Payment Receipt'
-                  : 'Official Pledge Receipt'}
+                Official Donation Receipt
               </span>
               <span className="font-mono font-bold text-blue-700">
                 {completedReceipt.receiptNumber}
               </span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-slate-500 shrink-0">Payment Method</span>
-              <strong className="text-slate-900 text-right">
-                {completedReceipt.method === 'stripe-checkout'
-                  ? 'Stripe Checkout'
-                  : completedReceipt.method === 'bank-transfer'
-                  ? 'Bank / Wire Transfer'
-                  : 'Sponsor Grant'}
-              </strong>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-slate-500 shrink-0">Donor</span>
@@ -453,7 +345,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
             <div className="flex justify-between gap-3">
               <span className="text-slate-500 shrink-0">Amount</span>
               <strong className="text-emerald-700 text-right">
-                ${completedReceipt.amountUsd.toFixed(2)}{' '}
+                €{completedReceipt.amountUsd.toFixed(2)}{' '}
                 {completedReceipt.frequency === 'monthly' ? '/ month' : '(One-time)'}
               </strong>
             </div>
@@ -473,15 +365,6 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               </div>
             )}
           </div>
-
-          {completedReceipt.method === 'bank-transfer' && (
-            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-left text-xs text-blue-900 space-y-1">
-              <div className="font-bold">Bank / Wire Transfer Reference</div>
-              <p>
-                Include reference <strong className="font-mono">{completedReceipt.receiptNumber}</strong> when sending funds to GiveBack Global Foundation Inc.
-              </p>
-            </div>
-          )}
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -511,21 +394,9 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               }}
               className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
             >
-              {completedReceipt.method === 'stripe-checkout'
-                ? 'Make Another Donation'
-                : 'Make Another Pledge'}
+              Make Another Donation
             </button>
           </div>
-        </div>
-      ) : verifyingStripe ? (
-        <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-10 text-center space-y-4">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <div className="text-base font-extrabold text-slate-900">
-            Verifying Your Stripe Payment...
-          </div>
-          <p className="text-xs text-slate-500">
-            Please wait while we confirm your checkout session and issue your official receipt.
-          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -572,10 +443,10 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               </div>
             </div>
 
-            {/* 2. Amount Picker */}
+            {/* 2. Amount Picker (EUR) */}
             <div className="space-y-2.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                2. Select Amount (USD)
+                2. Select Amount (EUR)
               </label>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {PRESET_AMOUNTS.map((amt) => {
@@ -594,7 +465,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
                           : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
                       }`}
                     >
-                      ${amt}
+                      €{amt}
                     </button>
                   );
                 })}
@@ -613,7 +484,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
 
               {selectedPreset === 'custom' && (
                 <div className="relative pt-1">
-                  <span className="absolute left-3.5 top-3.5 text-sm font-bold text-slate-400">$</span>
+                  <span className="absolute left-3.5 top-3.5 text-sm font-bold text-slate-400">€</span>
                   <input
                     type="number"
                     min="1"
@@ -631,32 +502,36 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
                   <Gift className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Equivalent impact: sponsors{' '}
-                    <strong>{sponsoredCredits.toLocaleString()} volunteer credits</strong> ({sponsoredHours} verified service hours).
+                    {sponsoredCredits.toLocaleString()} credits · {sponsoredHours} h
                   </span>
                 </div>
               )}
             </div>
 
-            {/* 3. Charity Selection */}
-            <div className="space-y-1.5">
+            {/* 3. Beneficiary Charity (Albanian Red Cross Only) */}
+            <div className="space-y-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                3. Choose a Charity
+                3. Beneficiary Organization
               </label>
-              <select
-                value={cause}
-                onChange={(e) => setCause(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {initialCause && !CHARITY_PARTNERS.some((c) => c.name === initialCause) && (
-                  <option value={initialCause}>{initialCause}</option>
-                )}
-                {CHARITY_PARTNERS.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name} — {c.focus}
-                  </option>
-                ))}
-              </select>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
+                    <img
+                      src="/logos/albanian-red-cross.svg"
+                      alt="Albanian Red Cross"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-slate-900">{ALBANIAN_RED_CROSS.name}</div>
+                    <div className="text-[11px] text-slate-500">{ALBANIAN_RED_CROSS.focus}</div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Verified Partner</span>
+                </span>
+              </div>
             </div>
 
             {/* 4. Donor Details */}
@@ -714,7 +589,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. In support of local food rescue volunteers"
+                  placeholder="e.g. In support of Albanian Red Cross volunteers"
                   value={dedicationNote}
                   onChange={(e) => setDedicationNote(e.target.value)}
                   className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -733,47 +608,6 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               </label>
             </div>
 
-            {/* 5. Contribution Method */}
-            <div className="space-y-2.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                5. Payment Method
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {[
-                  { id: 'stripe-checkout', label: 'Stripe Checkout', sub: 'Card, Apple/Google Pay', icon: CreditCard },
-                  { id: 'bank-transfer', label: 'Bank / Wire', sub: 'Transfer instructions', icon: Landmark },
-                  { id: 'foundation-grant', label: 'Sponsor Grant', sub: 'Org / CSR pledge', icon: FileText }
-                ].map((opt) => {
-                  const Icon = opt.icon;
-                  const active = method === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setMethod(opt.id as any)}
-                      className={`p-3 rounded-xl border text-left transition ${
-                        active
-                          ? 'border-blue-600 bg-blue-50/80 text-blue-950 shadow-2xs'
-                          : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
-                      }`}
-                    >
-                      <Icon className={`w-4 h-4 mb-1.5 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
-                      <div className="text-xs font-bold">{opt.label}</div>
-                      <div className="text-[10px] text-slate-500">{opt.sub}</div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                {method === 'stripe-checkout'
-                  ? `Secure checkout powered by Stripe. You will be redirected to Stripe to complete your ${
-                      frequency === 'monthly' ? 'monthly ' : ''
-                    }payment and returned here with a verified receipt.`
-                  : 'Bank/Wire and Sponsor Grants record an official pledge commitment in GiveBack™ and provide transfer instructions without charging a card online.'}
-              </p>
-            </div>
-
             <button
               type="submit"
               disabled={submitting || effectiveAmount < 1}
@@ -782,25 +616,15 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
               {submitting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>
-                    {method === 'stripe-checkout' ? 'Redirecting to Stripe...' : 'Recording Pledge...'}
-                  </span>
+                  <span>Recording Donation...</span>
                 </>
               ) : (
                 <>
-                  {method === 'stripe-checkout' ? (
-                    <CreditCard className="w-5 h-5" />
-                  ) : (
-                    <HeartHandshake className="w-5 h-5" />
-                  )}
+                  <Heart className="w-4 h-4" />
                   <span>
-                    {method === 'stripe-checkout'
-                      ? `Donate $${effectiveAmount > 0 ? effectiveAmount.toFixed(2) : '0'}${
-                          frequency === 'monthly' ? ' / mo' : ''
-                        } via Stripe`
-                      : `Complete $${effectiveAmount > 0 ? effectiveAmount.toFixed(2) : '0'} ${
-                          frequency === 'monthly' ? 'Monthly ' : ''
-                        }Pledge`}
+                    {`Donate €${effectiveAmount > 0 ? effectiveAmount.toFixed(2) : '0'}${
+                      frequency === 'monthly' ? ' / mo' : ''
+                    }`}
                   </span>
                 </>
               )}
@@ -819,13 +643,14 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
 
               <div>
                 <div className="text-3xl sm:text-4xl font-extrabold">
-                  ${effectiveAmount > 0 ? effectiveAmount.toFixed(2) : '0.00'}
+                  €{effectiveAmount > 0 ? effectiveAmount.toFixed(2) : '0.00'}
                   {frequency === 'monthly' && (
                     <span className="text-sm font-semibold text-slate-300 ml-1">/ month</span>
                   )}
                 </div>
                 <p className="text-xs text-slate-300 mt-1">
-                  Allocated to <strong className="text-white">{cause}</strong>
+                  <span>Allocated to</span>{' '}
+                  <strong className="text-white">{cause}</strong>
                 </p>
               </div>
 
@@ -834,11 +659,11 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
                 <ul className="space-y-1.5 text-slate-200">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Keeps GiveBack™ 100% free for charities & families</span>
+                    <span>Directly supports Albanian Red Cross humanitarian operations</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Funds {sponsoredCredits.toLocaleString()} volunteer reward credits</span>
+                    <span>Keeps GiveBack™ 100% free for charities & families</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -863,7 +688,7 @@ export const DonatePage: React.FC<DonatePageProps> = ({ onNavigate, initialCause
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
               <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
                 <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                <span>Where Every Dollar Goes</span>
+                <span>Where Every Euro Goes</span>
               </div>
 
               <div className="space-y-3 text-xs">

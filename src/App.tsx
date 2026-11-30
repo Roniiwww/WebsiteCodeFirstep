@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OpportunitiesProvider, useOpportunities } from './context/OpportunitiesContext';
+import { LanguageProvider } from './context/LanguageContext';
+import { DomTranslator } from './i18n/DomTranslator';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { AuthModal } from './components/auth/AuthModal';
@@ -183,17 +185,20 @@ const MainApp: React.FC = () => {
         onClose={() => setApplyModalOpportunity(null)}
       />
       <CookieConsent />
+      <DomTranslator />
     </div>
   );
 };
 
 export function App() {
   return (
-    <AuthProvider>
-      <OpportunitiesProvider>
-        <MainApp />
-      </OpportunitiesProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <OpportunitiesProvider>
+          <MainApp />
+        </OpportunitiesProvider>
+      </AuthProvider>
+    </LanguageProvider>
   );
 }
 
