@@ -239,6 +239,7 @@ export const DomTranslator: React.FC = () => {
 
     const observer = new MutationObserver(() => {
       if (!isApplyingRef.current) {
+        applyTranslations();
         scheduleApply();
       }
     });
@@ -248,11 +249,13 @@ export const DomTranslator: React.FC = () => {
       subtree: true,
       characterData: true,
     });
+    window.addEventListener('hashchange', scheduleApply);
 
     return () => {
       cancelled = true;
       if (rafId !== null) cancelAnimationFrame(rafId);
       observer.disconnect();
+      window.removeEventListener('hashchange', scheduleApply);
     };
   }, [lang]);
 
