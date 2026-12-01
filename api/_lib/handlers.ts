@@ -138,7 +138,7 @@ async function sendDonationReceiptEmail(
           <p style="margin: 0 0 10px 0;">${
             params.isOwnerCopy
               ? `New contribution received from <strong>${safeName}</strong> (<a href="mailto:${safeDonorEmail}" style="color: #2563eb;">${safeDonorEmail}</a>).`
-              : `Thank you, <strong>${safeName}</strong>, for supporting Albanian Red Cross humanitarian efforts.`
+              : `Thank you, <strong>${safeName}</strong>, for supporting <strong>${safeCause}</strong> humanitarian efforts.`
           }</p>
           <p style="margin: 0 0 6px 0;"><strong>Receipt ID:</strong> <span style="font-family: monospace;">${safeReceipt}</span></p>
           ${methodDisplay ? `<p style="margin: 0 0 6px 0;"><strong>Transfer Type:</strong> ${escapeHtml(methodDisplay)}</p>` : ''}
@@ -404,7 +404,7 @@ export async function handleDonation(
     const donorEmail = String(parsed.donorEmail || '').trim();
     const amountUsd = Number(parsed.amountUsd || 0);
     const frequency = parsed.frequency === 'monthly' ? 'monthly' : 'one-time';
-    const cause = String(parsed.cause || 'Albanian Red Cross').trim();
+    const cause = String(parsed.cause || 'International Red Cross').trim();
     const receiptNumber = String(parsed.receiptNumber || '').trim();
     const dedicationNote = String(parsed.dedicationNote || '').trim();
     const emailDonor = parsed.emailDonor !== false;

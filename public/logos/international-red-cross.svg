@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="International Red Cross Organization">
+  <circle cx="64" cy="64" r="60" fill="#ffffff" stroke="#e2e8f0" stroke-width="4" />
+  <circle cx="64" cy="64" r="52" fill="#ffffff" stroke="#e30613" stroke-width="2" stroke-opacity="0.18" />
+  <path
+    d="M52 24h24v28h28v24H76v28H52V76H24V52h28V24z"
+    fill="#e30613"
+  />
+</svg>

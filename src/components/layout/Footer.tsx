@@ -192,24 +192,52 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         </div>
 
-        {/* Official Humanitarian Partner */}
-        <div className="py-5 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        {/* Official Humanitarian Partners */}
+        <div className="py-5 border-b border-slate-800 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2 text-slate-300 font-semibold">
             <HeartHandshake className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Partnered with Albanian Red Cross</span>
+            <span>Official Humanitarian Partners</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <div className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-100">
               <div className="w-8 h-8 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0 shadow-xs">
                 <img
-                  src="/logos/albanian-red-cross.svg"
-                  alt="Albanian Red Cross (Kryqi i Kuq Shqiptar) logo"
+                  src="/logos/international-red-cross.svg"
+                  alt="International Red Cross logo"
                   className="w-full h-full object-contain"
                 />
               </div>
               <div className="leading-tight">
-                <div className="font-bold text-xs text-white">Albanian Red Cross</div>
-                <div className="text-[10px] text-slate-400">Kryqi i Kuq Shqiptar</div>
+                <div className="font-bold text-xs text-white">International Red Cross</div>
+                <div className="text-[10px] text-slate-400">ICRC — Global Humanitarian Relief</div>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-100">
+              <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 shadow-xs">
+                <img
+                  src="/logos/feba.svg"
+                  alt="FEBA — European Food Banks Federation logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="leading-tight">
+                <div className="font-bold text-xs text-white">FEBA</div>
+                <div className="text-[10px] text-slate-400">European Food Banks Federation</div>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-100">
+              <div className="w-8 h-8 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0 shadow-xs">
+                <img
+                  src="/logos/unicef-europe.svg"
+                  alt="UNICEF Europe logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="leading-tight">
+                <div className="font-bold text-xs text-white">UNICEF Europe</div>
+                <div className="text-[10px] text-slate-400">Children & Education Relief</div>
               </div>
             </div>
           </div>
