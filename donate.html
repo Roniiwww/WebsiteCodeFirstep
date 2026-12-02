@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Select Charity Partner — GiveBack Donate</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tailwind.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body data-page="donate" class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-600 selection:text-white overflow-x-clip">
+  <div id="gb-navbar"></div>
+
+  <main class="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-12 space-y-6">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-lg space-y-6">
+      <div class="space-y-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 inline-block">
+          Official Humanitarian Partners
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Select Charity Partner</h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          Choose one of our official humanitarian partners below and continue directly to their secure external donation page.
+        </p>
+      </div>
+
+      <div id="gb-donate-partners" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+
+      <div id="gb-donate-selected" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"></div>
+
+      <button id="gb-donate-cta" type="button" class="w-full h-12 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md shadow-rose-600/20 transition inline-flex items-center justify-center gap-2">
+        <span>Continue to Official Donation Page</span>
+      </button>
+    </div>
+  </main>
+
+  <div id="gb-footer"></div>
+  <div id="gb-modals"></div>
+
+  <script src="/js/icons.js" defer></script>
+  <script src="/js/data.js" defer></script>
+  <script src="/js/translations.js" defer></script>
+  <script src="/js/store.js" defer></script>
+  <script src="/js/layout.js" defer></script>
+  <script src="/js/pages/donate.js" defer></script>
+</body>
+</html>

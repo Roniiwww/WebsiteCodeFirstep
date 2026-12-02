@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Legal, Copyright &amp; Privacy — GiveBack</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tailwind.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body data-page="legal" class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-600 selection:text-white overflow-x-clip">
+  <div id="gb-navbar"></div>
+
+  <main class="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+    <div class="text-center space-y-3">
+      <span class="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+        Transparency &amp; Protection
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Legal, Terms &amp; Privacy</h1>
+      <p class="text-xs sm:text-sm text-slate-500">Last Updated: December 2026 — GiveBack Community Impact Platform</p>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-2 border-b border-slate-200 pb-4">
+      <button type="button" data-legal-tab="copyright" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-blue-600 text-white shadow-sm">
+        Copyright &amp; Trademark Notice
+      </button>
+      <button type="button" data-legal-tab="terms" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+        Terms of Service
+      </button>
+      <button type="button" data-legal-tab="privacy" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+        Privacy &amp; Data Policy
+      </button>
+    </div>
+
+    <div id="gb-legal-panel"></div>
+  </main>
+
+  <div id="gb-footer"></div>
+  <div id="gb-modals"></div>
+
+  <script src="/js/icons.js" defer></script>
+  <script src="/js/data.js" defer></script>
+  <script src="/js/translations.js" defer></script>
+  <script src="/js/store.js" defer></script>
+  <script src="/js/layout.js" defer></script>
+  <script src="/js/pages/legal.js" defer></script>
+</body>
+</html>

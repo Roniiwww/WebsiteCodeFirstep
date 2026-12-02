@@ -1,0 +1,438 @@
+/* Blendy-inspired 4-cause Volunteering Showcase Hero */
+.gb-blendy-hero {
+  position: relative;
+  width: 100%;
+  min-height: clamp(640px, 86vh, 840px);
+  overflow: hidden;
+  background-color: var(--active-bg, #C2B0DC);
+  transition: background-color 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: #ffffff;
+  font-family: 'Poppins', 'Plus Jakarta Sans', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+.gb-blendy-slides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.gb-blendy-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg, #C2B0DC);
+  background-image: radial-gradient(
+    circle at 68% 48%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(20, 16, 28, 0.06) 100%
+  );
+  opacity: 0;
+  visibility: hidden;
+  z-index: 1;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+  transition: opacity 420ms ease;
+}
+
+.gb-blendy-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.gb-blendy-slide.is-outgoing {
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+}
+
+.gb-blendy-slide.is-incoming {
+  opacity: 1;
+  visibility: visible;
+  z-index: 3;
+}
+
+/* Top Cause Tabs Bar inside Hero */
+.gb-blendy-topbar {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 20px 24px 8px;
+  gap: 16px;
+}
+
+.gb-blendy-wordmark {
+  font-family: 'Baloo 2', 'Poppins', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(24, 18, 34, 0.14);
+}
+
+.gb-blendy-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 40px);
+  padding-bottom: 8px;
+}
+
+.gb-blendy-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: clamp(0.84rem, 1vw, 0.98rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 5px 2px;
+  cursor: pointer;
+  transition: color 220ms ease;
+  text-shadow: 0 1px 6px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+}
+
+.gb-blendy-tab:hover,
+.gb-blendy-tab[aria-selected="true"] {
+  color: #ffffff;
+}
+
+.gb-blendy-underline {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  height: 2px;
+  width: 40px;
+  background: #ffffff;
+  border-radius: 999px;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), width 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, width;
+}
+
+/* Right Half Stage Container (inside each slide for seamless clip-path parallax) */
+.gb-blendy-scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 56%;
+  pointer-events: none;
+}
+
+.gb-headline-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 6vh;
+  will-change: transform;
+}
+
+.gb-cause-title {
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(5.2rem, 13.5vw, 13rem);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 12px 42px rgba(24, 18, 34, 0.08);
+  transform-origin: center center;
+}
+
+.gb-person-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: clamp(68px, 10vh, 110px);
+  will-change: transform;
+}
+
+.gb-person-rig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: clamp(290px, 56vh, 520px);
+}
+
+.gb-floor-shadow {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(140px, 18vw, 250px);
+  height: clamp(18px, 2.6vh, 30px);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(24, 18, 34, 0.34) 0%,
+    rgba(24, 18, 34, 0.15) 48%,
+    rgba(24, 18, 34, 0) 75%
+  );
+  filter: blur(5px);
+  z-index: 0;
+}
+
+.gb-person-img {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: auto;
+  max-width: min(50vw, 400px);
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 12px 24px rgba(24, 18, 34, 0.14));
+  -webkit-user-drag: none;
+}
+
+.gb-objects-sharp-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  will-change: transform;
+}
+
+.gb-objects-blur-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  will-change: transform;
+}
+
+.gb-obj-slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.gb-obj-bob {
+  display: block;
+  animation: gbObjBob var(--bob-dur, 4.2s) ease-in-out var(--bob-delay, 0s) infinite alternate;
+  will-change: transform;
+}
+
+.gb-obj-img {
+  display: block;
+  width: var(--obj-w, 108px);
+  height: auto;
+  transform: rotate(var(--rot, 0deg)) scaleX(var(--flip, 1));
+  filter: drop-shadow(0 14px 20px rgba(24, 18, 34, 0.16));
+  -webkit-user-drag: none;
+}
+
+.gb-obj-slot--blur {
+  transform: none;
+}
+
+.gb-obj-slot--blur-bl {
+  left: -4vw;
+  bottom: -6vh;
+}
+
+.gb-obj-slot--blur-tr {
+  right: -3.5vw;
+  top: -5vh;
+}
+
+.gb-obj-slot--blur .gb-obj-img {
+  width: clamp(140px, 16vw, 240px);
+  filter: blur(7px) drop-shadow(0 18px 24px rgba(24, 18, 34, 0.14));
+  opacity: 0.92;
+}
+
+@keyframes gbObjBob {
+  0% {
+    transform: translate3d(0, calc(var(--bob-y, 12px) * -0.5), 0) rotate(calc(var(--bob-r, 2.2deg) * -0.5));
+  }
+  100% {
+    transform: translate3d(0, calc(var(--bob-y, 12px) * 0.5), 0) rotate(calc(var(--bob-r, 2.2deg) * 0.5));
+  }
+}
+
+/* 5 Sharp Objects Around Volunteer in Right Stage */
+.gb-slot-1 { left: 22%; top: 23%; --obj-w: clamp(70px, 7.6vw, 118px); }
+.gb-slot-2 { left: 82%; top: 24%; --obj-w: clamp(68px, 7.2vw, 112px); }
+.gb-slot-3 { left: 16%; top: 53%; --obj-w: clamp(64px, 6.8vw, 108px); }
+.gb-slot-4 { left: 84%; top: 55%; --obj-w: clamp(70px, 7.4vw, 116px); }
+.gb-slot-5 { left: 26%; top: 76%; --obj-w: clamp(62px, 6.4vw, 100px); }
+
+/* Foreground Hero Grid (GiveBack Hero Text Left + Bottom Blendy Controls Right) */
+.gb-hero-foreground {
+  position: relative;
+  z-index: 20;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 18px 24px 68px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 32px;
+  min-height: clamp(540px, 74vh, 720px);
+  pointer-events: none;
+}
+
+.gb-hero-foreground > * {
+  pointer-events: auto;
+}
+
+/* Hero Bottom Bar for Arrows & FIND OPPORTUNITIES */
+.gb-blendy-bottombar {
+  position: relative;
+  z-index: 25;
+  max-width: 72rem;
+  margin: -56px auto 0;
+  padding: 0 24px 20px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  pointer-events: none;
+}
+
+.gb-blendy-bottombar > * {
+  pointer-events: auto;
+}
+
+.gb-arrow-btn {
+  appearance: none;
+  border: none;
+  background: rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 200ms ease, transform 220ms ease;
+}
+
+.gb-arrow-btn:hover {
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.gb-find-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.72rem, 0.92vw, 0.84rem);
+  letter-spacing: 0.26em;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.26);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: background-color 200ms ease, letter-spacing 240ms ease;
+}
+
+.gb-find-link:hover {
+  background: rgba(15, 23, 42, 0.48);
+  letter-spacing: 0.3em;
+}
+
+/* Tablet / Phone Responsive Adaptation */
+@media (max-width: 1024px) {
+  .gb-blendy-scene {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    top: auto;
+    right: auto;
+    bottom: auto;
+  }
+
+  .gb-blendy-slide {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .gb-hero-foreground {
+    grid-template-columns: 1fr;
+    padding: 12px 16px 395px;
+    min-height: auto;
+  }
+
+  .gb-blendy-bottombar {
+    margin-top: -12px;
+    padding: 0 16px 18px;
+  }
+
+  .gb-person-layer {
+    padding-bottom: 44px;
+  }
+
+  .gb-person-rig {
+    height: 290px;
+  }
+
+  .gb-cause-title {
+    font-size: 22vw;
+  }
+
+  .gb-slot-1 { left: 18%; top: 24%; --obj-w: 64px; }
+  .gb-slot-2 { left: 82%; top: 24%; --obj-w: 62px; }
+  .gb-slot-3 { left: 15%; top: 54%; --obj-w: 58px; }
+  .gb-slot-4 { left: 85%; top: 55%; --obj-w: 64px; }
+  .gb-slot-5 { left: 22%; top: 76%; --obj-w: 56px; }
+}
+
+@media (max-width: 640px) {
+  .gb-blendy-topbar {
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 16px 4px;
+    gap: 8px;
+  }
+
+  .gb-blendy-tabs {
+    gap: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-obj-bob {
+    animation: none !important;
+  }
+  .gb-blendy-underline,
+  .gb-arrow-btn,
+  .gb-find-link {
+    transition-duration: 0.01ms !important;
+  }
+}
