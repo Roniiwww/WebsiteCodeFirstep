@@ -1,4 +1,4 @@
-// Home page controller (Blendy hero showcase, 10 Causes, Urgent needs, Map explorer, Impact story)
+// Home page controller (Blendy hero showcase, 10 Causes, Urgent needs, Google Map explorer)
 (function (global) {
   'use strict';
 
@@ -46,38 +46,6 @@
     root.innerHTML = pick.map(UI.renderOpportunityCard).join('');
   }
 
-  function renderStorySpotlight() {
-    var root = document.getElementById('gb-home-story');
-    if (!root) return;
-    var story = Data.IMPACT_STORIES && Data.IMPACT_STORIES[0];
-    if (!story) return;
-
-    root.innerHTML =
-      '<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">' +
-        '<div class="lg:col-span-5 relative h-64 lg:h-auto min-h-[260px]">' +
-          '<img src="' + esc(story.image) + '" alt="' + esc(story.title) + '" class="w-full h-full object-cover" />' +
-          '<span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow">' + esc(story.category) + '</span>' +
-        '</div>' +
-        '<div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between space-y-5">' +
-          '<div class="space-y-3">' +
-            '<span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Community Impact Spotlight</span>' +
-            '<h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">' + esc(story.title) + '</h3>' +
-            '<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">' + esc(story.summary) + '</p>' +
-          '</div>' +
-          '<div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100">' +
-            '<div class="flex items-center gap-6">' +
-              '<div><div class="text-lg font-extrabold text-slate-900">' + esc(String(story.volunteersInvolved)) + '+</div><div class="text-[11px] text-slate-500">Volunteers</div></div>' +
-              '<div><div class="text-lg font-extrabold text-emerald-600">' + esc(String(story.hoursContributed)) + '+</div><div class="text-[11px] text-slate-500">Service Hours</div></div>' +
-            '</div>' +
-            '<a href="/stories.html" class="h-10 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-2 transition">' +
-              '<span>Read Community Stories</span>' +
-              Icons.icon('arrow-right', 'w-4 h-4') +
-            '</a>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-  }
-
   function syncAccountCta() {
     var cta = document.getElementById('gb-home-cta-account');
     if (!cta) return;
@@ -111,7 +79,6 @@
 
     renderCauses();
     renderUrgent();
-    renderStorySpotlight();
     syncAccountCta();
 
     if (global.GiveBackMap && typeof global.GiveBackMap.mount === 'function') {

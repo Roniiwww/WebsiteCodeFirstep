@@ -66,11 +66,22 @@ function sendJson(res, status, data) {
 }
 
 async function handleApiRequest(req, res, urlObj) {
+  const pathname = urlObj.pathname;
+  if (req.method === 'GET' && pathname === '/api/config') {
+    const googleMapsApiKey = String(
+      process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || ''
+    ).trim();
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    return res.end(JSON.stringify({ googleMapsApiKey }));
+  }
+
   if (!apiHandlers) {
     return sendJson(res, 503, { success: false, error: 'API handlers unavailable in this runtime.' });
   }
 
-  const pathname = urlObj.pathname;
   try {
     if (req.method === 'GET' && pathname === '/api/checkout-session') {
       const sessionId = urlObj.searchParams.get('session_id') || '';

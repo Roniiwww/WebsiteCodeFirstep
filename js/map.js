@@ -1,4 +1,4 @@
-// Interactive Volunteer Places Explorer backed by Leaflet + OpenStreetMap
+// Interactive Volunteer Places Explorer backed by Google Maps (JS API + Embed fallback)
 (function (global) {
   'use strict';
 
@@ -7,32 +7,92 @@
   var Icons = global.GiveBackIcons;
   var esc = Store.escHtml;
 
-  var LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-  var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-  var leafletPromise = null;
+  var DEFAULT_CENTER = { lat: 42.6629, lng: 21.1655 };
+  var gmapsPromise = null;
+  var authFailed = false;
+  var authFailListeners = [];
 
-  function loadLeaflet() {
-    if (global.L && typeof global.L.map === 'function') {
-      return Promise.resolve(global.L);
+  global.gm_authFailure = function () {
+    authFailed = true;
+    authFailListeners.forEach(function (fn) {
+      try { fn(); } catch (_) {}
+    });
+  };
+
+  function buildPinSvgUrl(fillHex, strokeHex, scale) {
+    var s = scale || 1;
+    var w = Math.round(30 * s);
+    var h = Math.round(38 * s);
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 30 38">' +
+      '<path d="M15 2C8.4 2 3 7.4 3 14c0 9.1 12 22 12 22s12-12.9 12-22C27 7.4 21.6 2 15 2z" fill="' + fillHex + '" stroke="' + strokeHex + '" stroke-width="2"/>' +
+      '<circle cx="15" cy="14" r="5" fill="#ffffff"/>' +
+      '</svg>';
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  }
+
+  function fetchGoogleMapsKey() {
+    return fetch('/api/config', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : {}; })
+      .then(function (data) {
+        var key = String((data && data.googleMapsApiKey) || '').trim();
+        if (key) return key;
+        try { return String(localStorage.getItem('giveback_gmaps_key') || '').trim(); } catch (_) { return ''; }
+      })
+      .catch(function () {
+        try { return String(localStorage.getItem('giveback_gmaps_key') || '').trim(); } catch (_) { return ''; }
+      });
+  }
+
+  function loadGoogleMaps(apiKey) {
+    if (global.google && global.google.maps && global.google.maps.Map) {
+      return Promise.resolve(global.google.maps);
     }
-    if (leafletPromise) return leafletPromise;
+    if (gmapsPromise) return gmapsPromise;
 
-    leafletPromise = new Promise(function (resolve, reject) {
-      if (!document.querySelector('link[data-gb-leaflet]')) {
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = LEAFLET_CSS;
-        link.setAttribute('data-gb-leaflet', '1');
-        document.head.appendChild(link);
+    gmapsPromise = new Promise(function (resolve, reject) {
+      if (!apiKey) {
+        reject(new Error('Missing Google Maps API key'));
+        return;
       }
+      var existing = document.querySelector('script[data-gb-gmaps]');
+      if (existing) {
+        existing.addEventListener('load', function () {
+          if (global.google && global.google.maps) resolve(global.google.maps);
+          else reject(new Error('Google Maps failed to initialize'));
+        });
+        existing.addEventListener('error', function () {
+          reject(new Error('Google Maps script failed to load'));
+        });
+        return;
+      }
+
       var script = document.createElement('script');
-      script.src = LEAFLET_JS;
+      script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(apiKey) + '&v=weekly';
       script.async = true;
-      script.onload = function () { resolve(global.L); };
-      script.onerror = function () { reject(new Error('Failed to load Leaflet map library')); };
+      script.defer = true;
+      script.setAttribute('data-gb-gmaps', '1');
+      script.onload = function () {
+        if (global.google && global.google.maps && !authFailed) {
+          resolve(global.google.maps);
+        } else {
+          reject(new Error('Google Maps unavailable'));
+        }
+      };
+      script.onerror = function () {
+        reject(new Error('Failed to load Google Maps API'));
+      };
       document.head.appendChild(script);
     });
-    return leafletPromise;
+
+    return gmapsPromise;
+  }
+
+  function buildEmbedUrl(lat, lng, zoom, label) {
+    var q = label && label !== 'Worldwide'
+      ? label + ' (' + lat.toFixed(4) + ',' + lng.toFixed(4) + ')'
+      : lat.toFixed(4) + ',' + lng.toFixed(4);
+    return 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=' + (zoom || 4) + '&output=embed';
   }
 
   function mountMap(containerId, options) {
@@ -42,15 +102,22 @@
     var opts = options || {};
     var state = {
       searchText: '',
-      selectedRadius: 0, // 0 = All worldwide
+      selectedRadius: 0,
       referencePoint: null,
+      gpsPoint: null,
       locationLabel: opts.initialCity || 'Worldwide',
-      gpsMessage: '',
-      selectedOppId: null
+      selectedOppId: null,
+      embedCenter: DEFAULT_CENTER,
+      embedZoom: 4,
+      embedLabel: 'Europe',
+      usingEmbedFallback: false
     };
 
     var mapInstance = null;
-    var markersLayer = null;
+    var gmaps = null;
+    var infoWindow = null;
+    var oppMarkers = [];
+    var gpsMarker = null;
 
     var cityChipsHtml = Data.POPULAR_CITIES.slice(0, 8)
       .map(function (c) {
@@ -68,7 +135,7 @@
             '<div>' +
               '<div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-1">' +
                 Icons.icon('compass', 'w-3.5 h-3.5') +
-                '<span>Interactive Global Volunteer Explorer</span>' +
+                '<span>Interactive Global Volunteer Explorer • Powered by Google Maps</span>' +
               '</div>' +
               '<h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Discover Opportunities Near You or Worldwide</h2>' +
             '</div>' +
@@ -103,14 +170,32 @@
         '</div>' +
         '<div class="grid grid-cols-1 lg:grid-cols-12">' +
           '<div class="lg:col-span-8 h-[420px] sm:h-[480px] relative bg-slate-100">' +
-            '<div id="gb-leaflet-canvas" class="w-full h-full z-10"></div>' +
+            '<div id="gb-gmap-canvas" class="w-full h-full"></div>' +
           '</div>' +
           '<div id="gb-map-list" class="lg:col-span-4 h-[420px] sm:h-[480px] overflow-y-auto divide-y divide-slate-100 bg-white border-t lg:border-t-0 lg:border-l border-slate-200"></div>' +
         '</div>' +
       '</div>';
 
+    var canvasEl = document.getElementById('gb-gmap-canvas');
+    var searchInput = document.getElementById('gb-map-search');
+    var radiusSelect = document.getElementById('gb-map-radius');
+    var statusEl = document.getElementById('gb-map-status');
+
+    function setStatus(msg) {
+      if (!statusEl) return;
+      if (!msg) {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+      } else {
+        statusEl.textContent = msg;
+        statusEl.classList.remove('hidden');
+      }
+    }
+
     function getFilteredList() {
-      var list = typeof opts.getOpportunities === 'function' ? opts.getOpportunities() : Store.getOpportunities();
+      var list = typeof opts.getOpportunities === 'function'
+        ? opts.getOpportunities()
+        : (Array.isArray(opts.opportunities) ? opts.opportunities : Store.getOpportunities());
       var q = state.searchText.trim().toLowerCase();
       return list
         .map(function (o) {
@@ -125,7 +210,7 @@
             var match =
               o.title.toLowerCase().indexOf(q) !== -1 ||
               o.city.toLowerCase().indexOf(q) !== -1 ||
-              o.country.toLowerCase().indexOf(q) !== -1 ||
+              (o.country || '').toLowerCase().indexOf(q) !== -1 ||
               o.cause.toLowerCase().indexOf(q) !== -1;
             if (!match) return false;
           }
@@ -138,6 +223,101 @@
           if (a.distance !== null && b.distance !== null) return a.distance - b.distance;
           return (b.isUrgent ? 1 : 0) - (a.isUrgent ? 1 : 0);
         });
+    }
+
+    function renderEmbedFallback() {
+      if (!canvasEl) return;
+      state.usingEmbedFallback = true;
+      var src = buildEmbedUrl(state.embedCenter.lat, state.embedCenter.lng, state.embedZoom, state.embedLabel);
+      canvasEl.innerHTML =
+        '<div class="relative w-full h-full">' +
+          '<iframe title="GiveBack Google Maps Explorer" src="' + esc(src) + '" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+        '</div>';
+    }
+
+    function focusLocationOnMap(lat, lng, zoom, label, opp) {
+      state.embedCenter = { lat: lat, lng: lng };
+      state.embedZoom = zoom || 11;
+      state.embedLabel = label || '';
+      if (mapInstance && gmaps && !state.usingEmbedFallback) {
+        mapInstance.panTo({ lat: lat, lng: lng });
+        mapInstance.setZoom(zoom || 11);
+        if (opp) {
+          var found = oppMarkers.find(function (m) { return m._oppId === opp.id; });
+          if (found && infoWindow) {
+            infoWindow.setContent(buildInfoHtml(opp));
+            infoWindow.open(mapInstance, found);
+          }
+        }
+      } else {
+        renderEmbedFallback();
+      }
+    }
+
+    function buildInfoHtml(o) {
+      var detailHref = '/opportunity-detail.html?id=' + encodeURIComponent(o.id);
+      var mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.lat + ',' + o.lng);
+      return (
+        '<div style="min-width:210px;max-width:260px;font-family:Inter,system-ui,sans-serif;padding:2px;">' +
+          '<div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:4px;">' + esc(o.title) + '</div>' +
+          '<div style="font-size:11px;color:#475569;margin-bottom:8px;">' + esc(o.organization) + ' &bull; ' + esc(o.city + (o.country ? ', ' + o.country : '')) + '</div>' +
+          '<div style="display:flex;gap:10px;align-items:center;">' +
+            '<a href="' + detailHref + '" style="font-size:11px;font-weight:700;color:#2563eb;text-decoration:underline;">View Details</a>' +
+            '<a href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:700;color:#059669;text-decoration:underline;">Google Maps</a>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function syncGoogleMarkers(list) {
+      if (!mapInstance || !gmaps || state.usingEmbedFallback) return;
+
+      oppMarkers.forEach(function (m) { m.setMap(null); });
+      oppMarkers = [];
+
+      var urgentIcon = { url: buildPinSvgUrl('#d97706', '#ffffff', 1), scaledSize: new gmaps.Size(28, 36) };
+      var normalIcon = { url: buildPinSvgUrl('#059669', '#ffffff', 1), scaledSize: new gmaps.Size(28, 36) };
+      var selectedIcon = { url: buildPinSvgUrl('#2563eb', '#ffffff', 1.15), scaledSize: new gmaps.Size(34, 42) };
+
+      list.slice(0, 65).forEach(function (o) {
+        var icon = (state.selectedOppId === o.id) ? selectedIcon : (o.isUrgent ? urgentIcon : normalIcon);
+        var marker = new gmaps.Marker({
+          position: { lat: o.lat, lng: o.lng },
+          map: mapInstance,
+          title: o.title,
+          icon: icon
+        });
+        marker._oppId = o.id;
+        marker.addListener('click', function () {
+          state.selectedOppId = o.id;
+          if (infoWindow) {
+            infoWindow.setContent(buildInfoHtml(o));
+            infoWindow.open(mapInstance, marker);
+          }
+          renderPinsAndList();
+        });
+        oppMarkers.push(marker);
+      });
+
+      if (gpsMarker) {
+        gpsMarker.setMap(null);
+        gpsMarker = null;
+      }
+      if (state.gpsPoint) {
+        gpsMarker = new gmaps.Marker({
+          position: state.gpsPoint,
+          map: mapInstance,
+          title: 'Your GPS Location',
+          icon: {
+            path: gmaps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: '#2563eb',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 3
+          }
+        });
+      }
     }
 
     function renderPinsAndList() {
@@ -158,22 +338,26 @@
             .slice(0, 35)
             .map(function (o) {
               var detailHref = '/opportunity-detail.html?id=' + encodeURIComponent(o.id);
+              var mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.lat + ',' + o.lng);
+              var isSel = state.selectedOppId === o.id;
               return (
-                '<div class="p-4 hover:bg-slate-50 transition space-y-2">' +
+                '<div class="p-4 transition space-y-2 ' + (isSel ? 'bg-blue-50/70' : 'hover:bg-slate-50') + '">' +
                   '<div class="flex items-start justify-between gap-2">' +
                     '<a href="' + detailHref + '" class="text-xs font-bold text-slate-900 hover:text-blue-600 line-clamp-2">' + esc(o.title) + '</a>' +
                     (o.isUrgent ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">Urgent</span>' : '') +
                   '</div>' +
                   '<div class="text-[11px] text-slate-500 flex items-center justify-between gap-2">' +
-                    '<span>' + esc(o.city + ', ' + o.country) + '</span>' +
+                    '<span>' + esc(o.city + (o.country ? ', ' + o.country : '')) + '</span>' +
                     (o.distance !== null ? '<span class="font-semibold text-blue-700">' + esc(Data.formatDualDistance(o.distance)) + '</span>' : '') +
                   '</div>' +
-                  '<div class="flex items-center gap-2 pt-1">' +
+                  '<div class="flex flex-wrap items-center gap-2 pt-1">' +
                     '<button type="button" data-focus-pin="' + esc(o.id) + '" class="text-[11px] font-bold text-slate-600 hover:text-blue-700">Focus Pin</button>' +
-                    '<span class="text-slate-300">•</span>' +
+                    '<span class="text-slate-300">&bull;</span>' +
                     '<a href="' + detailHref + '" class="text-[11px] font-bold text-blue-600 hover:underline">View</a>' +
-                    '<span class="text-slate-300">•</span>' +
+                    '<span class="text-slate-300">&bull;</span>' +
                     '<button type="button" data-apply-opp="' + esc(o.id) + '" class="text-[11px] font-bold text-emerald-700 hover:underline">Apply</button>' +
+                    '<span class="text-slate-300">&bull;</span>' +
+                    '<a href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-slate-500 hover:text-blue-700 inline-flex items-center gap-0.5">Google Maps</a>' +
                   '</div>' +
                 '</div>'
               );
@@ -182,53 +366,40 @@
         }
       }
 
-      if (mapInstance && markersLayer && global.L) {
-        markersLayer.clearLayers();
-        list.slice(0, 65).forEach(function (o) {
-          var color = o.isUrgent ? '#d97706' : '#059669';
-          var marker = global.L.circleMarker([o.lat, o.lng], {
-            radius: 7,
-            fillColor: color,
-            color: '#ffffff',
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.92
-          });
-          var popupHtml =
-            '<div style="min-width:190px;font-family:Inter,sans-serif">' +
-              '<div style="font-weight:700;font-size:12px;color:#0f172a;margin-bottom:4px">' + esc(o.title) + '</div>' +
-              '<div style="font-size:11px;color:#475569;margin-bottom:6px">' + esc(o.organization) + ' • ' + esc(o.city) + '</div>' +
-              '<a href="/opportunity-detail.html?id=' + encodeURIComponent(o.id) + '" style="font-size:11px;font-weight:700;color:#2563eb;text-decoration:underline">View Details</a>' +
-            '</div>';
-          marker.bindPopup(popupHtml);
-          marker._oppId = o.id;
-          marker.addTo(markersLayer);
-        });
-      }
+      syncGoogleMarkers(list);
     }
 
-    loadLeaflet()
-      .then(function (L) {
-        var canvas = document.getElementById('gb-leaflet-canvas');
-        if (!canvas) return;
-        mapInstance = L.map(canvas, { scrollWheelZoom: false }).setView([38.0, 15.0], 3);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
-          maxZoom: 18
-        }).addTo(mapInstance);
-        markersLayer = L.layerGroup().addTo(mapInstance);
+    authFailListeners.push(function () {
+      mapInstance = null;
+      renderEmbedFallback();
+    });
+
+    renderPinsAndList();
+
+    fetchGoogleMapsKey()
+      .then(function (key) { return loadGoogleMaps(key); })
+      .then(function (maps) {
+        if (!canvasEl || authFailed) {
+          renderEmbedFallback();
+          return;
+        }
+        gmaps = maps;
+        state.usingEmbedFallback = false;
+        mapInstance = new maps.Map(canvasEl, {
+          center: DEFAULT_CENTER,
+          zoom: 4,
+          mapTypeControl: true,
+          streetViewControl: false,
+          fullscreenControl: true,
+          gestureHandling: 'cooperative'
+        });
+        infoWindow = new maps.InfoWindow();
         renderPinsAndList();
       })
       .catch(function () {
-        var canvas = document.getElementById('gb-leaflet-canvas');
-        if (canvas) {
-          canvas.innerHTML = '<div class="h-full flex items-center justify-center p-6 text-xs text-slate-500">Map tiles unavailable offline — use the searchable list on the right.</div>';
-        }
-        renderPinsAndList();
+        renderEmbedFallback();
       });
 
-    // Events
-    var searchInput = document.getElementById('gb-map-search');
     if (searchInput) {
       searchInput.addEventListener('input', function () {
         state.searchText = searchInput.value;
@@ -236,7 +407,6 @@
       });
     }
 
-    var radiusSelect = document.getElementById('gb-map-radius');
     if (radiusSelect) {
       radiusSelect.addEventListener('change', function () {
         state.selectedRadius = Number(radiusSelect.value) || 0;
@@ -254,12 +424,8 @@
           state.selectedRadius = 100;
           if (radiusSelect) radiusSelect.value = '100';
         }
-        var st = document.getElementById('gb-map-status');
-        if (st) {
-          st.textContent = 'Centered near ' + city;
-          st.classList.remove('hidden');
-        }
-        if (mapInstance) mapInstance.setView([coords.lat, coords.lng], 9);
+        setStatus('Centered on Google Maps near ' + city);
+        focusLocationOnMap(coords.lat, coords.lng, 10, city, null);
         renderPinsAndList();
       });
     });
@@ -268,13 +434,14 @@
     if (worldBtn) {
       worldBtn.addEventListener('click', function () {
         state.referencePoint = null;
+        state.gpsPoint = null;
         state.selectedRadius = 0;
+        state.selectedOppId = null;
         state.searchText = '';
         if (searchInput) searchInput.value = '';
         if (radiusSelect) radiusSelect.value = '0';
-        var st = document.getElementById('gb-map-status');
-        if (st) st.classList.add('hidden');
-        if (mapInstance) mapInstance.setView([38.0, 15.0], 3);
+        setStatus('');
+        focusLocationOnMap(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng, 4, 'Europe', null);
         renderPinsAndList();
       });
     }
@@ -282,25 +449,26 @@
     var locateBtn = document.getElementById('gb-map-locate');
     if (locateBtn) {
       locateBtn.addEventListener('click', function () {
-        var st = document.getElementById('gb-map-status');
         if (!navigator.geolocation) {
-          if (st) { st.textContent = 'Browser geolocation unavailable.'; st.classList.remove('hidden'); }
+          setStatus('Browser geolocation unavailable — select a city pill above.');
           return;
         }
-        if (st) { st.textContent = 'Detecting your GPS location...'; st.classList.remove('hidden'); }
+        setStatus('Detecting your GPS location...');
         navigator.geolocation.getCurrentPosition(
           function (pos) {
-            state.referencePoint = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            var coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            state.referencePoint = coords;
+            state.gpsPoint = coords;
             if (state.selectedRadius === 0) {
               state.selectedRadius = 100;
               if (radiusSelect) radiusSelect.value = '100';
             }
-            if (st) st.textContent = 'Centered on your GPS location.';
-            if (mapInstance) mapInstance.setView([pos.coords.latitude, pos.coords.longitude], 10);
+            setStatus('Centered on your GPS location in Google Maps.');
+            focusLocationOnMap(coords.lat, coords.lng, 12, '', null);
             renderPinsAndList();
           },
           function () {
-            if (st) { st.textContent = 'Location permission declined — select a city pill above.'; st.classList.remove('hidden'); }
+            setStatus('Location permission declined — select a city pill above.');
           },
           { timeout: 6000 }
         );
@@ -309,15 +477,14 @@
 
     root.addEventListener('click', function (ev) {
       var focusBtn = ev.target && ev.target.closest('[data-focus-pin]');
-      if (focusBtn && mapInstance && markersLayer) {
-        var targetId = focusBtn.getAttribute('data-focus-pin');
-        markersLayer.eachLayer(function (layer) {
-          if (layer._oppId === targetId) {
-            mapInstance.setView(layer.getLatLng(), 11);
-            layer.openPopup();
-          }
-        });
-      }
+      if (!focusBtn) return;
+      var targetId = focusBtn.getAttribute('data-focus-pin');
+      var opp = getFilteredList().find(function (o) { return o.id === targetId; });
+      if (!opp) return;
+      state.selectedOppId = opp.id;
+      setStatus('Focused on ' + opp.city + (opp.country ? ', ' + opp.country : ''));
+      focusLocationOnMap(opp.lat, opp.lng, 12, opp.city + (opp.country ? ', ' + opp.country : ''), opp);
+      renderPinsAndList();
     });
 
     window.addEventListener('giveback:opportunities-changed', renderPinsAndList);

@@ -3,7 +3,7 @@
   'use strict';
 
   var LANG_STORAGE_KEY = 'giveback_lang_v1';
-  var DYN_CACHE_KEY = 'giveback_dyn_i18n_v2';
+  var DYN_CACHE_KEY = 'giveback_dyn_i18n_v3';
   var VALID_LANGS = ['en', 'sq', 'mk'];
 
   var LANGUAGE_LABELS = { en: 'EN', sq: 'SQ', mk: 'MK' };
@@ -42,7 +42,13 @@
     'FIND OPPORTUNITIES': 'GJEJ MUNDËSI',
 
     // Causes
-    'All Causes': 'Të Gjitha Kauzat',
+    'Cause': 'Qëllim',
+    'Causes': 'Qëllime',
+    'All Causes': 'Të Gjitha Qëllimet',
+    'Community Causes': 'Qëllime Komunitare',
+    'Volunteer cause categories': 'Kategoritë e qëllimeve vullnetare',
+    'Previous cause': 'Qëllimi i mëparshëm',
+    'Next cause': 'Qëllimi tjetër',
     'Hunger & Food Relief': 'Ndihmë Ushqimore & Kundër Urisë',
     'Animals & Wildlife': 'Kafshët & Bota e Egër',
     'Animal Welfare': 'Mirëqenia e Kafshëve',
@@ -74,8 +80,8 @@
     'Vetted Nonprofits & Requests': 'Organizata & Kërkesa të Verifikuara',
     'Unified Volunteer/Organizer Account': 'Llogari e Unifikuar Vullnetar/Organizator',
     'Printable Service Certificates': 'Certifikata Shërbimi të Printueshme',
-    'Causes That Matter': 'Kauza që Kanë Rëndësi',
-    'Find Your Cause in Seconds': 'Gjej Kauzën Tënde në Sekonda',
+    'Causes That Matter': 'Qëllime që Kanë Rëndësi',
+    'Find Your Cause in Seconds': 'Gjej Qëllimin Tënd në Sekonda',
     'Browse all opportunities': 'Shfleto të gjitha mundësitë',
     'Explore': 'Shfleto',
     'How GiveBack™ Works': 'Si Funksionon GiveBack™',
@@ -84,7 +90,7 @@
     'For Volunteers': 'Për Vullnetarët',
     'Lend Your Time, Skills & Compassion': 'Dhuroni Kohën, Aftësitë dhe Dhembshurinë Tuaj',
     'Filter by cause, remote or in-person availability, or exact GPS distance.':
-      'Filtro sipas kauzës, disponueshmërisë në distancë ose fizike, ose distancës së saktë GPS.',
+      'Filtro sipas qëllimit, disponueshmërisë në distancë ose fizike, ose distancës së saktë GPS.',
     'Submit a quick 1-click application with your availability and motivation note.':
       'Dërgo një aplikim të shpejtë me një klikim me disponueshmërinë dhe motivimin tënd.',
     'Track acceptance status and print signed Service Certificates for school or work.':
@@ -192,7 +198,7 @@
     'Browse Volunteer Work': 'Shfleto Punë Vullnetare',
     'Sign Up & Register': 'Regjistrohu',
     'Volunteer Hours Tracker': 'Ndjekësi i Orëve Vullnetare',
-    'Donate & Support Causes': 'Dhuro & Mbështet Kauzat',
+    'Donate & Support Causes': 'Dhuro & Mbështet Qëllime',
     'Our Mission & Team': 'Misioni & Ekipi Ynë',
     'Copyright & Legal Notice': 'Njoftimi Ligjor & i Autorit',
     'Terms of Service': 'Kushtet e Shërbimit',
@@ -261,16 +267,16 @@
       'Zbulo nevojat e verifikuara vullnetare pranë teje ose në mbarë botën, koordino ndihmë të drejtpërdrejtë në lagje brenda sekondash dhe fito kredite për karta dhuratë për çdo orë të regjistruar.',
     'Volunteer Now': 'Bëhu Vullnetar Tani',
     'Search skill, cause, or city (e.g. Skopje, Tirana, Remote)...':
-      'Kërko aftësi, kauzë ose qytet (p.sh. Shkup, Tiranë, Në Distancë)...',
+      'Kërko aftësi, qëllim ose qytet (p.sh. Shkup, Tiranë, Në Distancë)...',
     'Find Roles': 'Gjej Role',
     'Verified Local Projects': 'Projekte Lokale të Verifikuara',
     '1-Minute Sign Up': 'Regjistrim për 1 Minutë',
     'Earn Gift Card Credits': 'Fito Kredite Kartash Dhuratë',
     'Browse by Mission': 'Shfleto sipas Misionit',
-    '10 Community Cause Categories': '10 Kategori të Kauzave Komunitare',
+    '10 Community Cause Categories': '10 Kategori të Qëllimeve Komunitare',
     'Choose a cause that matters to you and explore live volunteer opportunities across cities or remotely.':
-      'Zgjidh një kauzë që ka rëndësi për ty dhe zbulo mundësi reale vullnetarizmi në qytete ose në distancë.',
-    'View All Causes': 'Shiko të Gjitha Kauzat',
+      'Zgjidh një qëllim që ka rëndësi për ty dhe zbulo mundësi reale vullnetarizmi në qytete ose në distancë.',
+    'View All Causes': 'Shiko të Gjitha Qëllimet',
     'Want to Give Your Time?': 'Dëshiron të Dhurosh Kohën Tënde?',
     'Filter by neighborhood, remote options, or urgent needs. Apply in one click, log verified hours, and unlock European gift card credits at 1 hour = 10 credits.':
       'Filtro sipas lagjes, mundësive në distancë ose nevojave urgjente. Apliko me një klikim, regjistro orët e verifikuara dhe zhblloko kredite evropiane me 1 orë = 10 kredite.',
@@ -296,7 +302,8 @@
     'Discover Opportunities Near You or Worldwide': 'Zbulo Mundësi Pranë Teje ose në Mbarë Botën',
     'Use My GPS': 'Përdor GPS-in Tim',
     'Show All Worldwide': 'Shfaq të Gjitha Globalisht',
-    'Search city, country, cause, or initiative...': 'Kërko qytet, shtet, kauzë ose nismë...',
+    'Search city, country, or cause...': 'Kërko qytet, shtet ose qëllim...',
+    'Search city, country, cause, or initiative...': 'Kërko qytet, shtet, qëllim ose nismë...',
     'All Distances': 'Të Gjitha Distancat',
     'Focus Pin': 'Fokuso në Hartë',
     'Details': 'Detajet',
@@ -310,7 +317,15 @@
     'All Locations': 'Të Gjitha Vendndodhjet',
     'In-Person Only': 'Vetëm Fizikisht',
     '100% Remote': '100% Në Distancë',
-    'Cause & Category': 'Kauza & Kategoria',
+    'Cause & Category': 'Qëllimi & Kategoria',
+    'Cause & Category *': 'Qëllimi & Kategoria *',
+    'Browse Causes & Live Map': 'Shfleto Qëllimet & Hartën Drejtpërdrejt',
+    'Filter by city, remote availability, cause category, or urgent flag across 50+ global listings.':
+      'Filtro sipas qytetit, punës në distancë, kategorisë së qëllimit ose urgjencës në mbi 50 listime globale.',
+    'Share why you would like to support this cause...':
+      'Ndaj arsyen pse dëshiron të mbështesësh këtë qëllim...',
+    'Join our community network in seconds. Volunteer for urgent local causes or request help when you need a hand.':
+      'Bashkohu me rrjetin tonë komunitar brenda sekondash. Bëhu vullnetar për qëllime urgjente lokale ose kërko ndihmë kur të duhet.',
     'Grid': 'Rrjetë',
     'Map & Closest': 'Harta & Më të Afërtat',
     'Sort by:': 'Rendit:',
@@ -321,7 +336,7 @@
     'Try widening your search terms, changing the category, or unchecking the urgent filter.':
       'Provoni të zgjeroni termat e kërkimit, të ndryshoni kategorinë ose të hiqni filtrin urgjent.',
     'Clear All Filters': 'Pastro të Gjithë Filtrat',
-    'Search roles, causes, cities (e.g. Skopje)...': 'Kërko role, kauza, qytete (p.sh. Shkup)...',
+    'Search roles, causes, cities (e.g. Skopje)...': 'Kërko role, qëllime, qytete (p.sh. Shkup)...',
     'Urgent Need': 'Nevojë Urgjente',
     'Citizen Request': 'Kërkesë Qytetare',
 
@@ -447,7 +462,13 @@
     'FIND OPPORTUNITIES': 'НАЈДИ МОЖНОСТИ',
 
     // Causes
-    'All Causes': 'Сите Каузи',
+    'Cause': 'Цел',
+    'Causes': 'Цели',
+    'All Causes': 'Сите Цели',
+    'Community Causes': 'Општествени Цели',
+    'Volunteer cause categories': 'Категории на волонтерски цели',
+    'Previous cause': 'Претходна цел',
+    'Next cause': 'Следна цел',
     'Hunger & Food Relief': 'Храна и Помош при Глад',
     'Animals & Wildlife': 'Животни и Природен Свет',
     'Animal Welfare': 'Грижа за Животни',
@@ -479,8 +500,8 @@
     'Vetted Nonprofits & Requests': 'Проверени Организации и Барања',
     'Unified Volunteer/Organizer Account': 'Обединет Профил Волонтер/Организатор',
     'Printable Service Certificates': 'Сертификати за Печатење',
-    'Causes That Matter': 'Каузи што Значат',
-    'Find Your Cause in Seconds': 'Најди ја Твојата Кауза за Секунди',
+    'Causes That Matter': 'Цели што Значат',
+    'Find Your Cause in Seconds': 'Најди ја Твојата Цел за Секунди',
     'Browse all opportunities': 'Разгледај ги сите можности',
     'Explore': 'Истражи',
     'How GiveBack™ Works': 'Како Функционира GiveBack™',
@@ -489,7 +510,7 @@
     'For Volunteers': 'За Волонтери',
     'Lend Your Time, Skills & Compassion': 'Подарете го Вашето Време, Вештини и Сочувство',
     'Filter by cause, remote or in-person availability, or exact GPS distance.':
-      'Филтрирај по кауза, онлајн или физичко присуство, или точна GPS оддалеченост.',
+      'Филтрирај по цел, онлајн или физичко присуство, или точна GPS оддалеченост.',
     'Submit a quick 1-click application with your availability and motivation note.':
       'Поднеси брза апликација со еден клик со твојата достапност и мотивација.',
     'Track acceptance status and print signed Service Certificates for school or work.':
@@ -597,7 +618,7 @@
     'Browse Volunteer Work': 'Прегледај Волонтерска Работа',
     'Sign Up & Register': 'Регистрирај се',
     'Volunteer Hours Tracker': 'Следење на Волонтерски Часови',
-    'Donate & Support Causes': 'Донирај и Поддржи Каузи',
+    'Donate & Support Causes': 'Донирај и Поддржи Цели',
     'Our Mission & Team': 'Наша Мисија и Тим',
     'Copyright & Legal Notice': 'Авторски Права и Правно Известување',
     'Terms of Service': 'Услови за Користење',
@@ -666,16 +687,16 @@
       'Откријте проверени волонтерски потреби близу до вас или ширум светот, координирајте локална помош за секунди и заработете кредити за подарок картички за секој евидентиран час.',
     'Volunteer Now': 'Волонтирај Сега',
     'Search skill, cause, or city (e.g. Skopje, Tirana, Remote)...':
-      'Пребарај вештина, кауза или град (пр. Скопје, Тирана, Од Далечина)...',
+      'Пребарај вештина, цел или град (пр. Скопје, Тирана, Од Далечина)...',
     'Find Roles': 'Најди Улоги',
     'Verified Local Projects': 'Проверени Локални Проекти',
     '1-Minute Sign Up': 'Регистрација за 1 Минута',
     'Earn Gift Card Credits': 'Заработи Подарок Кредити',
     'Browse by Mission': 'Прегледај по Мисија',
-    '10 Community Cause Categories': '10 Категории на Општествени Каузи',
+    '10 Community Cause Categories': '10 Категории на Општествени Цели',
     'Choose a cause that matters to you and explore live volunteer opportunities across cities or remotely.':
-      'Изберете кауза што ви значи и истражете живи волонтерски можности низ градовите или од далечина.',
-    'View All Causes': 'Види ги Сите Каузи',
+      'Изберете цел што ви значи и истражете живи волонтерски можности низ градовите или од далечина.',
+    'View All Causes': 'Види ги Сите Цели',
     'Want to Give Your Time?': 'Сакате да Подарите Време?',
     'Filter by neighborhood, remote options, or urgent needs. Apply in one click, log verified hours, and unlock European gift card credits at 1 hour = 10 credits.':
       'Филтрирајте по населба, онлајн опции или итни потреби. Аплицирајте со еден клик, евидентирајте часови и отклучете европски подарок картички со 1 час = 10 кредити.',
@@ -701,7 +722,8 @@
     'Discover Opportunities Near You or Worldwide': 'Откријте Можности Близу до Вас или Ширум Светот',
     'Use My GPS': 'Користи Мој GPS',
     'Show All Worldwide': 'Прикажи Сè Ширум Светот',
-    'Search city, country, cause, or initiative...': 'Пребарај град, земја, кауза или иницијатива...',
+    'Search city, country, or cause...': 'Пребарај град, земја или цел...',
+    'Search city, country, cause, or initiative...': 'Пребарај град, земја, цел или иницијатива...',
     'All Distances': 'Сите Растојанија',
     'Focus Pin': 'Фокусирај на Мапа',
     'Details': 'Детали',
@@ -715,7 +737,15 @@
     'All Locations': 'Сите Локации',
     'In-Person Only': 'Само во Живо',
     '100% Remote': '100% Од Далечина',
-    'Cause & Category': 'Кауза и Категорија',
+    'Cause & Category': 'Цел и Категорија',
+    'Cause & Category *': 'Цел и Категорија *',
+    'Browse Causes & Live Map': 'Прегледај Цели и Мапа во Живо',
+    'Filter by city, remote availability, cause category, or urgent flag across 50+ global listings.':
+      'Филтрирајте по град, работа од далечина, категорија на цел или итност низ повеќе од 50 глобални огласи.',
+    'Share why you would like to support this cause...':
+      'Споделете зошто сакате да ја поддржите оваа цел...',
+    'Join our community network in seconds. Volunteer for urgent local causes or request help when you need a hand.':
+      'Приклучете се на нашата мрежа за секунди. Волонтирајте за итни локални цели или побарајте помош кога ви треба.',
     'Grid': 'Мрежа',
     'Map & Closest': 'Мапа и Најблиски',
     'Sort by:': 'Подреди по:',
@@ -726,7 +756,7 @@
     'Try widening your search terms, changing the category, or unchecking the urgent filter.':
       'Обидете се да ги проширите зборовите за пребарување, сменете ја категоријата или исклучете го итниот филтер.',
     'Clear All Filters': 'Исчисти ги Сите Филтри',
-    'Search roles, causes, cities (e.g. Skopje)...': 'Пребарај улоги, каузи, градови (пр. Скопје)...',
+    'Search roles, causes, cities (e.g. Skopje)...': 'Пребарај улоги, цели, градови (пр. Скопје)...',
     'Urgent Need': 'Итна Потреба',
     'Citizen Request': 'Граѓанско Барање',
 

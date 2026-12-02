@@ -3,6 +3,7 @@
   position: relative;
   width: 100%;
   min-height: clamp(640px, 86vh, 840px);
+  padding-bottom: 64px;
   overflow: hidden;
   background-color: var(--active-bg, #C2B0DC);
   transition: background-color 850ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -12,6 +13,39 @@
   -webkit-user-select: none;
   isolation: isolate;
   touch-action: pan-y;
+}
+
+.gb-blendy-hero::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  z-index: 11;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 100%);
+  pointer-events: none;
+}
+
+.gb-blendy-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150px;
+  z-index: 12;
+  background: linear-gradient(
+    to bottom,
+    rgba(233, 242, 252, 0) 0%,
+    rgba(233, 242, 252, 0.42) 48%,
+    rgba(233, 242, 252, 0.88) 82%,
+    #e9f2fc 100%
+  );
+  pointer-events: none;
 }
 
 .gb-blendy-slides {
@@ -308,8 +342,8 @@
   position: relative;
   z-index: 25;
   max-width: 72rem;
-  margin: -56px auto 0;
-  padding: 0 24px 20px;
+  margin: -68px auto 0;
+  padding: 0 24px 28px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -322,9 +356,11 @@
 
 .gb-arrow-btn {
   appearance: none;
-  border: none;
-  background: rgba(15, 23, 42, 0.22);
-  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #ffffff;
   width: 42px;
   height: 42px;
@@ -337,7 +373,7 @@
 }
 
 .gb-arrow-btn:hover {
-  background: rgba(15, 23, 42, 0.42);
+  background: rgba(15, 23, 42, 0.45);
 }
 
 .gb-find-link {
@@ -349,15 +385,17 @@
   font-weight: 700;
   font-size: clamp(0.72rem, 0.92vw, 0.84rem);
   letter-spacing: 0.26em;
-  padding: 8px 18px;
+  padding: 9px 20px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.26);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.3);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.38);
   color: #ffffff;
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.38);
   transition: background-color 200ms ease, letter-spacing 240ms ease;
 }
 
@@ -423,6 +461,32 @@
 
   .gb-blendy-tabs {
     gap: 20px;
+  }
+}
+
+/* Frosted Glassmorphic Transition Seam bridging Hero to Page Body */
+.gb-seam-section {
+  margin-top: -3.25rem !important;
+  position: relative;
+  z-index: 30;
+}
+
+.gb-seam-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(238, 245, 255, 0.8) 100%);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  border-radius: 2rem;
+  box-shadow:
+    0 -14px 36px -14px rgba(30, 58, 138, 0.1),
+    0 20px 44px -20px rgba(30, 58, 138, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+@media (max-width: 640px) {
+  .gb-seam-section {
+    margin-top: -2rem !important;
   }
 }
 
