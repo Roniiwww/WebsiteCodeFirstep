@@ -1012,7 +1012,7 @@
   }
 
   var SKIP_EXACT = {
-    giveback: 1, 'giveback™': 1, icrc: 1, feba: 1, unicef: 1,
+    giveback: 1, 'giveback™': 1, icrc: 1, feba: 1, unicef: 1, 'google maps': 1,
     amazon: 1, ikea: 1, zara: 1, lidl: 1, wolt: 1, decathlon: 1,
     'lego store': 1, 'playstation store': 1, steam: 1, mediamarkt: 1,
     'ron osmani': 1, 'anik ademi': 1, ro: 1, aa: 1,

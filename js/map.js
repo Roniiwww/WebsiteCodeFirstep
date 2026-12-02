@@ -341,23 +341,20 @@
               var mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.lat + ',' + o.lng);
               var isSel = state.selectedOppId === o.id;
               return (
-                '<div class="p-4 transition space-y-2 ' + (isSel ? 'bg-blue-50/70' : 'hover:bg-slate-50') + '">' +
+                '<div class="gb-map-item space-y-2.5 ' + (isSel ? 'gb-map-item--selected' : '') + '">' +
                   '<div class="flex items-start justify-between gap-2">' +
-                    '<a href="' + detailHref + '" class="text-xs font-bold text-slate-900 hover:text-blue-600 line-clamp-2">' + esc(o.title) + '</a>' +
-                    (o.isUrgent ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">Urgent</span>' : '') +
+                    '<a href="' + detailHref + '" class="text-xs font-bold text-slate-900 hover:text-blue-600 line-clamp-2 leading-snug">' + esc(o.title) + '</a>' +
+                    (o.isUrgent ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold shrink-0">Urgent</span>' : '') +
                   '</div>' +
                   '<div class="text-[11px] text-slate-500 flex items-center justify-between gap-2">' +
-                    '<span>' + esc(o.city + (o.country ? ', ' + o.country : '')) + '</span>' +
-                    (o.distance !== null ? '<span class="font-semibold text-blue-700">' + esc(Data.formatDualDistance(o.distance)) + '</span>' : '') +
+                    '<span class="inline-flex items-center gap-1 truncate">' + Icons.icon('map-pin', 'w-3 h-3 text-emerald-600 shrink-0') + '<span class="truncate">' + esc(o.city + (o.country ? ', ' + o.country : '')) + '</span></span>' +
+                    (o.distance !== null ? '<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-[10px] shrink-0">' + esc(Data.formatDualDistance(o.distance)) + '</span>' : '') +
                   '</div>' +
-                  '<div class="flex flex-wrap items-center gap-2 pt-1">' +
-                    '<button type="button" data-focus-pin="' + esc(o.id) + '" class="text-[11px] font-bold text-slate-600 hover:text-blue-700">Focus Pin</button>' +
-                    '<span class="text-slate-300">&bull;</span>' +
-                    '<a href="' + detailHref + '" class="text-[11px] font-bold text-blue-600 hover:underline">View</a>' +
-                    '<span class="text-slate-300">&bull;</span>' +
-                    '<button type="button" data-apply-opp="' + esc(o.id) + '" class="text-[11px] font-bold text-emerald-700 hover:underline">Apply</button>' +
-                    '<span class="text-slate-300">&bull;</span>' +
-                    '<a href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-slate-500 hover:text-blue-700 inline-flex items-center gap-0.5">Google Maps</a>' +
+                  '<div class="gb-map-actions-grid">' +
+                    '<button type="button" data-apply-opp="' + esc(o.id) + '" class="gb-map-btn gb-map-btn--apply">' + Icons.icon('heart-handshake', 'w-3.5 h-3.5 shrink-0') + '<span>Apply Now</span></button>' +
+                    '<a href="' + detailHref + '" class="gb-map-btn gb-map-btn--view"><span>View Details</span>' + Icons.icon('arrow-right', 'w-3.5 h-3.5 shrink-0') + '</a>' +
+                    '<button type="button" data-focus-pin="' + esc(o.id) + '" class="gb-map-btn gb-map-btn--focus' + (isSel ? ' gb-map-btn--focus-active' : '') + '">' + Icons.icon('map-pin', 'w-3 h-3 shrink-0') + '<span>Focus Pin</span></button>' +
+                    '<a href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer" class="gb-map-btn gb-map-btn--gmaps"><span>Google Maps</span>' + Icons.icon('external-link', 'w-3 h-3 shrink-0') + '</a>' +
                   '</div>' +
                 '</div>'
               );
