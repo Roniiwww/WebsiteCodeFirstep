@@ -372,25 +372,221 @@
       nextBtn.addEventListener('click', function () { goToSlide(activeIndex + 1, 1, true); });
     }
 
-    // Horizontal swipe on hero stage
-    var swipeStartX = 0, swipeStartY = 0, swipeTracking = false;
-    heroEl.addEventListener('touchstart', function (e) {
-      if (e.touches && e.touches.length === 1) {
-        if (e.target && e.target.closest('button, a, input, select')) return;
-        swipeStartX = e.touches[0].clientX;
-        swipeStartY = e.touches[0].clientY;
-        swipeTracking = true;
+    // Unified Pointer Events drag/swipe with live peeking & release momentum
+    var drag = null;
+
+    function finishDragCommit(fromIdx, toIdx, dir, velocityPxPerMs, stageW, currentRatio) {
+      var outEl = slideEls[fromIdx];
+      var inEl = slideEls[toIdx];
+      activeIndex = toIdx;
+      updateChrome(toIdx, false);
+
+      if (prefersReduced || !inEl.animate) {
+        outEl.classList.remove('is-active', 'is-outgoing', 'is-incoming');
+        outEl.setAttribute('aria-hidden', 'true');
+        resetSlideStyles(outEl);
+        inEl.classList.remove('is-outgoing', 'is-incoming');
+        inEl.classList.add('is-active');
+        inEl.setAttribute('aria-hidden', 'false');
+        resetSlideStyles(inEl);
+        return;
       }
-    }, { passive: true });
-    heroEl.addEventListener('touchend', function (e) {
-      if (!swipeTracking || !e.changedTouches || !e.changedTouches.length) return;
-      swipeTracking = false;
-      var dx = e.changedTouches[0].clientX - swipeStartX;
-      var dy = e.changedTouches[0].clientY - swipeStartY;
-      if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        goToSlide(activeIndex + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1, true);
+
+      isAnimating = true;
+      var remRatio = Math.max(0.1, 1 - currentRatio);
+      var baseMs = Math.max(460, Math.min(920, Math.round((860 * remRatio) / (1 + Math.min(1.5, Math.abs(velocityPxPerMs) * 0.7)))));
+      var opts = { duration: baseMs, easing: WIPE_EASE, fill: 'both' };
+
+      var curStartEdge = dir === 1 ? (100 * (1 - currentRatio)) : 0;
+      var curEndEdge = dir === -1 ? (100 * (1 - currentRatio)) : 0;
+      var startClip = 'inset(0 ' + curEndEdge.toFixed(2) + '% 0 ' + curStartEdge.toFixed(2) + '%)';
+
+      var wipeAnim = inEl.animate([{ clipPath: startClip, opacity: 0.94 }, { clipPath: 'inset(0 0 0 0%)', opacity: 1 }], opts);
+      var travel = { headline: 7, person: 12, sharp: 24, blur: 40 };
+      var anims = [wipeAnim];
+
+      Object.keys(travel).forEach(function (key) {
+        var dist = travel[key];
+        var outLayer = outEl.querySelector('[data-layer="' + key + '"]');
+        var inLayer = inEl.querySelector('[data-layer="' + key + '"]');
+        var pxShift = dir === 1 ? -currentRatio : currentRatio;
+        if (outLayer) {
+          var startOutVw = (pxShift * dist * 0.45).toFixed(2);
+          anims.push(outLayer.animate([
+            { transform: 'translate3d(' + startOutVw + 'vw, 0, 0)', opacity: 1 },
+            { transform: 'translate3d(' + (-dir * dist) + 'vw, 0, 0)', opacity: 0.86 }
+          ], opts));
+        }
+        if (inLayer) {
+          var startInVw = ((dir * dist) * (1 - currentRatio)).toFixed(2);
+          anims.push(inLayer.animate([
+            { transform: 'translate3d(' + startInVw + 'vw, 0, 0)', opacity: 0.94 },
+            { transform: 'translate3d(0vw, 0, 0)', opacity: 1 }
+          ], opts));
+        }
+      });
+
+      activeAnimations = anims;
+      wipeAnim.onfinish = function () {
+        if (activeIndex !== toIdx) return;
+        inEl.classList.add('is-active');
+        inEl.classList.remove('is-incoming', 'is-outgoing');
+        outEl.classList.remove('is-outgoing', 'is-active', 'is-incoming');
+        cancelRunningAnimations();
+        resetSlideStyles(outEl);
+        resetSlideStyles(inEl);
+        isAnimating = false;
+      };
+    }
+
+    function cancelDragSnapBack(curIdx, peekIdx, dir, currentRatio) {
+      var curEl = slideEls[curIdx];
+      var peekEl = slideEls[peekIdx];
+      if (prefersReduced || !peekEl || !peekEl.animate) {
+        curEl.classList.add('is-active');
+        curEl.classList.remove('is-outgoing', 'is-incoming');
+        if (peekEl) {
+          peekEl.classList.remove('is-incoming', 'is-outgoing', 'is-active');
+          peekEl.setAttribute('aria-hidden', 'true');
+          resetSlideStyles(peekEl);
+        }
+        resetSlideStyles(curEl);
+        return;
       }
-    }, { passive: true });
+
+      isAnimating = true;
+      var snapOpts = { duration: 380, easing: 'cubic-bezier(0.22, 1.12, 0.36, 1)', fill: 'both' };
+      var sLeft = dir === 1 ? (100 * (1 - currentRatio)) : 0;
+      var sRight = dir === -1 ? (100 * (1 - currentRatio)) : 0;
+      var backStart = 'inset(0 ' + sRight.toFixed(2) + '% 0 ' + sLeft.toFixed(2) + '%)';
+      var backEnd = dir === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+      var snapAnim = peekEl.animate([{ clipPath: backStart }, { clipPath: backEnd }], snapOpts);
+      var anims = [snapAnim];
+
+      var depthMap = { headline: 7, person: 12, sharp: 24, blur: 40 };
+      Object.keys(depthMap).forEach(function (key) {
+        var curLayer = curEl.querySelector('[data-layer="' + key + '"]');
+        if (curLayer && curLayer.style.transform) {
+          anims.push(curLayer.animate([{ transform: curLayer.style.transform }, { transform: 'translate3d(0, 0, 0)' }], snapOpts));
+        }
+      });
+
+      activeAnimations = anims;
+      snapAnim.onfinish = function () {
+        curEl.classList.add('is-active');
+        curEl.classList.remove('is-outgoing', 'is-incoming');
+        curEl.setAttribute('aria-hidden', 'false');
+        peekEl.classList.remove('is-incoming', 'is-outgoing', 'is-active');
+        peekEl.setAttribute('aria-hidden', 'true');
+        cancelRunningAnimations();
+        resetSlideStyles(curEl);
+        resetSlideStyles(peekEl);
+        isAnimating = false;
+      };
+    }
+
+    heroEl.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target && e.target.closest('button, a, input, select, textarea, .hero-card, .bg-slate-950\\/80')) return;
+      if (isAnimating) return;
+
+      drag = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastT: performance.now(),
+        vx: 0,
+        active: false,
+        peekIdx: -1,
+        dir: 0,
+        ratio: 0
+      };
+      if (heroEl.setPointerCapture) {
+        try { heroEl.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+
+    heroEl.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.startX;
+      var dy = e.clientY - drag.startY;
+      var now = performance.now();
+      var dt = Math.max(1, now - drag.lastT);
+      drag.vx = (e.clientX - drag.lastX) / dt;
+      drag.lastX = e.clientX;
+      drag.lastT = now;
+
+      if (!drag.active) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.1) {
+          drag = null;
+          return;
+        }
+        drag.active = true;
+        heroEl.classList.add('is-dragging');
+        scheduleAutoplay(INTERACTION_PAUSE_MS);
+      }
+
+      var dir = dx < 0 ? 1 : -1;
+      var nextIdx = ((activeIndex + dir) % SLIDES.length + SLIDES.length) % SLIDES.length;
+      if (drag.peekIdx !== nextIdx) {
+        if (drag.peekIdx !== -1 && slideEls[drag.peekIdx]) {
+          slideEls[drag.peekIdx].classList.remove('is-incoming', 'is-outgoing', 'is-active');
+          slideEls[drag.peekIdx].setAttribute('aria-hidden', 'true');
+          resetSlideStyles(slideEls[drag.peekIdx]);
+        }
+        drag.peekIdx = nextIdx;
+        drag.dir = dir;
+        slideEls[activeIndex].classList.add('is-outgoing');
+        slideEls[nextIdx].classList.add('is-incoming');
+        slideEls[nextIdx].setAttribute('aria-hidden', 'false');
+      }
+
+      var stageW = Math.max(320, heroEl.getBoundingClientRect().width);
+      var ratio = Math.min(0.85, Math.max(0.01, Math.abs(dx) / (stageW * 0.65)));
+      drag.ratio = ratio;
+
+      var curEl = slideEls[activeIndex];
+      var peekEl = slideEls[nextIdx];
+      var leftPct = dir === 1 ? (100 * (1 - ratio)) : 0;
+      var rightPct = dir === -1 ? (100 * (1 - ratio)) : 0;
+      peekEl.style.clipPath = 'inset(0 ' + rightPct.toFixed(2) + '% 0 ' + leftPct.toFixed(2) + '%)';
+
+      var layerRatios = { headline: 0.08, person: 0.14, sharp: 0.24, blur: 0.36 };
+      Object.keys(layerRatios).forEach(function (k) {
+        var r = layerRatios[k];
+        var cl = curEl.querySelector('[data-layer="' + k + '"]');
+        var pl = peekEl.querySelector('[data-layer="' + k + '"]');
+        if (cl) cl.style.transform = 'translate3d(' + (dx * r * 0.45).toFixed(1) + 'px, 0, 0)';
+        if (pl) pl.style.transform = 'translate3d(' + ((dir * 120 * (1 - ratio)) * r).toFixed(1) + 'px, 0, 0)';
+      });
+    });
+
+    function endDrag(e) {
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      heroEl.classList.remove('is-dragging');
+      var wasActive = drag.active;
+      var peekIdx = drag.peekIdx;
+      var dir = drag.dir;
+      var ratio = drag.ratio;
+      var vx = drag.vx;
+      var dx = (e.clientX !== undefined ? e.clientX : drag.lastX) - drag.startX;
+      drag = null;
+
+      if (!wasActive || peekIdx === -1) return;
+      scheduleAutoplay(INTERACTION_PAUSE_MS);
+      var stageW = Math.max(320, heroEl.getBoundingClientRect().width);
+      var shouldCommit = Math.abs(dx) > stageW * 0.22 || Math.abs(vx) > 0.35;
+      if (shouldCommit) {
+        finishDragCommit(activeIndex, peekIdx, dir, vx, stageW, ratio);
+      } else {
+        cancelDragSnapBack(activeIndex, peekIdx, dir, ratio);
+      }
+    }
+
+    heroEl.addEventListener('pointerup', endDrag);
+    heroEl.addEventListener('pointercancel', endDrag);
 
     window.addEventListener('keydown', function (e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;

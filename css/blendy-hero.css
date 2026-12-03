@@ -13,6 +13,23 @@
   -webkit-user-select: none;
   isolation: isolate;
   touch-action: pan-y;
+  cursor: grab;
+}
+
+.gb-blendy-hero.is-dragging {
+  cursor: grabbing;
+}
+
+.gb-blendy-hero button,
+.gb-blendy-hero a,
+.gb-blendy-hero input,
+.gb-blendy-hero select {
+  cursor: auto;
+}
+
+.gb-blendy-hero button,
+.gb-blendy-hero a {
+  cursor: pointer;
 }
 
 .gb-blendy-hero::before {
@@ -159,7 +176,7 @@
   border-radius: 999px;
   pointer-events: none;
   transform: translate3d(0, 0, 0);
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), width 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 480ms cubic-bezier(0.22, 1.18, 0.36, 1), width 480ms cubic-bezier(0.22, 1.18, 0.36, 1);
   will-change: transform, width;
 }
 

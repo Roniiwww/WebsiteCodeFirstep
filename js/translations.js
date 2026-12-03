@@ -214,7 +214,10 @@
     'Copyright Notice': 'E Drejta e Autorit',
     'Terms & Conditions': 'Kushtet e Përdorimit',
     'Privacy Policy': 'Politika e Privatësisë',
-    'Security & DMCA': 'Siguria & DMCA',
+    'Security & EU Copyright': 'Siguria & E Drejta e Autorit në BE',
+    'GiveBack™ and the GiveBack logo are protected trademarks of GiveBack Global Foundation Inc. All content, brand assets, software architecture, and interface designs on this website are protected under international copyright law and the EU Directive on Copyright in the Digital Single Market (Directive (EU) 2019/790).':
+      'GiveBack™ dhe logoja e GiveBack janë marka të mbrojtura të GiveBack Global Foundation Inc. E gjithë përmbajtja, asetet e markës, arkitektura softuerike dhe dizajnet e kësaj faqeje mbrohen sipas së drejtës ndërkombëtare të autorit dhe Direktivës së BE-së për të Drejtën e Autorit në Tregun e Vetëm Digjital (Direktiva (BE) 2019/790).',
+    'Registered Nonprofit Platform & Trademark': 'Platformë Jofitimprurëse & Markë e Regjistruar',
     'Crafted with compassion &': 'Ndërtuar me dhembshuri &',
     'for communities worldwide.': 'për komunitetet mbarë botës.',
 
@@ -633,8 +636,11 @@
     '256-Bit SSL Protection': '256-Bit SSL Заштита',
     'Copyright Notice': 'Авторски Права',
     'Terms & Conditions': 'Услови и Правила',
+    'Registered Nonprofit Platform & Trademark': 'Непрофитна Платформа и Заштитен Знак',
     'Privacy Policy': 'Политика за Приватност',
-    'Security & DMCA': 'Безбедност и DMCA',
+    'Security & EU Copyright': 'Безбедност и Авторски Права во ЕУ',
+    'GiveBack™ and the GiveBack logo are protected trademarks of GiveBack Global Foundation Inc. All content, brand assets, software architecture, and interface designs on this website are protected under international copyright law and the EU Directive on Copyright in the Digital Single Market (Directive (EU) 2019/790).':
+      'GiveBack™ и логото на GiveBack се заштитени трговски марки на GiveBack Global Foundation Inc. Целата содржина, софтверската архитектура и дизајнот на оваа веб-страница се заштитени според меѓународното право и Директивата на ЕУ за авторски права на единствениот дигитален пазар (Директива (ЕУ) 2019/790).',
     'Crafted with compassion &': 'Создадено со сочувство и',
     'for communities worldwide.': 'за заедниците ширум светот.',
 

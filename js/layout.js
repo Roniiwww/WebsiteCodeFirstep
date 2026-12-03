@@ -236,7 +236,7 @@
             '</div>' +
             Icons.icon('chevron-down', 'w-3.5 h-3.5 text-slate-400') +
           '</button>' +
-          '<div id="gb-user-dropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">' +
+          '<div id="gb-user-dropdown" class="gb-dropdown-panel hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">' +
             '<div class="px-4 py-2.5 border-b border-slate-100">' +
               '<p class="text-[11px] text-slate-500">Signed in as</p>' +
               '<p class="text-xs font-bold text-slate-900 truncate">' + esc(user.email) + '</p>' +
@@ -462,9 +462,9 @@
             '<div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400 leading-relaxed">' +
               '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3 mb-3">' +
                 '<span class="font-semibold text-slate-200">© 2026 GiveBack Global Foundation Inc. All Rights Reserved.</span>' +
-                '<span class="text-[11px] text-slate-500">Registered Nonprofit Platform & Trademark • Reg. No. 98-774-120</span>' +
+                '<span class="text-[11px] text-slate-500">Registered Nonprofit Platform & Trademark</span>' +
               '</div>' +
-              '<p class="text-[11px] text-slate-400">GiveBack™ and the GiveBack logo are protected trademarks of GiveBack Global Foundation Inc. All content, brand assets, software architecture, and interface designs on this website are protected under international copyright law and the Digital Millennium Copyright Act (DMCA).</p>' +
+              '<p class="text-[11px] text-slate-400">GiveBack™ and the GiveBack logo are protected trademarks of GiveBack Global Foundation Inc. All content, brand assets, software architecture, and interface designs on this website are protected under international copyright law and the EU Directive on Copyright in the Digital Single Market (Directive (EU) 2019/790).</p>' +
             '</div>' +
             '<div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">' +
               '<div class="flex items-center gap-1"><span>Crafted with compassion &</span>' + Icons.icon('heart', 'w-3.5 h-3.5 text-rose-500') + '<span>for communities worldwide.</span></div>' +
@@ -472,7 +472,7 @@
                 '<a href="/legal.html" class="hover:text-slate-300 transition">Copyright Notice</a><span>•</span>' +
                 '<a href="/legal.html?tab=terms" class="hover:text-slate-300 transition">Terms & Conditions</a><span>•</span>' +
                 '<a href="/legal.html?tab=privacy" class="hover:text-slate-300 transition">Privacy Policy</a><span>•</span>' +
-                '<a href="/contact.html" class="hover:text-slate-300 transition">Security & DMCA</a>' +
+                '<a href="/contact.html" class="hover:text-slate-300 transition">Security & EU Copyright</a>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -504,7 +504,93 @@
   // --- Auth Modal (Sign In / Sign Up / Forgot Password) ---
   var authState = { isOpen: false, mode: 'signin' };
 
+  var authCloseTimer = null;
+  var applyCloseTimer = null;
+
+  function prefersReducedMotion() {
+    return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function attachSheetSwipeDismiss(panel, backdrop, onDismiss) {
+    if (!panel || !backdrop || typeof onDismiss !== 'function') return;
+    var drag = null;
+
+    panel.addEventListener('pointerdown', function (e) {
+      if (window.innerWidth >= 640) return;
+      if (e.target && e.target.closest('input, textarea, select, button, a')) return;
+      if (panel.scrollTop > 2) return;
+      drag = {
+        id: e.pointerId,
+        startY: e.clientY,
+        lastY: e.clientY,
+        lastT: performance.now(),
+        vy: 0,
+        dy: 0,
+        active: false
+      };
+      if (panel.setPointerCapture) {
+        try { panel.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+
+    panel.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dy = e.clientY - drag.startY;
+      var now = performance.now();
+      var dt = Math.max(1, now - drag.lastT);
+      drag.vy = (e.clientY - drag.lastY) / dt;
+      drag.lastY = e.clientY;
+      drag.lastT = now;
+
+      if (!drag.active) {
+        if (Math.abs(dy) < 6) return;
+        if (dy < 0 && panel.scrollTop > 0) {
+          drag = null;
+          return;
+        }
+        drag.active = true;
+        panel.style.animation = 'none';
+        panel.style.transition = 'none';
+      }
+
+      var offset = dy >= 0 ? dy : dy * 0.22;
+      drag.dy = offset;
+      panel.style.transform = 'translate3d(0, ' + offset.toFixed(1) + 'px, 0)';
+      var fade = Math.max(0.25, 1 - Math.max(0, offset) / 360);
+      backdrop.style.opacity = String(fade.toFixed(2));
+    });
+
+    function onEnd(e) {
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      var wasActive = drag.active;
+      var dy = drag.dy;
+      var vy = drag.vy;
+      drag = null;
+      if (!wasActive) return;
+
+      if (dy > 90 || vy > 0.45) {
+        panel.style.transition = 'transform 200ms cubic-bezier(0.4, 0, 1, 1)';
+        backdrop.style.transition = 'opacity 180ms ease';
+        panel.style.transform = 'translate3d(0, 100%, 0)';
+        backdrop.style.opacity = '0';
+        window.setTimeout(onDismiss, 190);
+      } else {
+        panel.style.transition = 'transform 340ms cubic-bezier(0.22, 1.15, 0.36, 1)';
+        backdrop.style.transition = 'opacity 200ms ease';
+        panel.style.transform = 'translate3d(0, 0, 0)';
+        backdrop.style.opacity = '1';
+      }
+    }
+
+    panel.addEventListener('pointerup', onEnd);
+    panel.addEventListener('pointercancel', onEnd);
+  }
+
   function openAuthModal(mode) {
+    if (authCloseTimer) {
+      window.clearTimeout(authCloseTimer);
+      authCloseTimer = null;
+    }
     authState.mode = mode || 'signin';
     authState.isOpen = true;
     renderAuthModal();
@@ -512,6 +598,15 @@
 
   function closeAuthModal() {
     authState.isOpen = false;
+    var backdrop = document.getElementById('gb-auth-backdrop');
+    if (backdrop && !prefersReducedMotion() && !backdrop.classList.contains('is-closing')) {
+      backdrop.classList.add('is-closing');
+      authCloseTimer = window.setTimeout(function () {
+        authCloseTimer = null;
+        if (!authState.isOpen) renderAuthModal();
+      }, 180);
+      return;
+    }
     renderAuthModal();
   }
 
@@ -577,9 +672,10 @@
     }
 
     container.innerHTML =
-      '<div id="gb-auth-backdrop" data-modal-open="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">' +
-        '<div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">' +
-          '<div class="p-6 pb-4 border-b border-slate-100 flex items-center justify-between">' +
+      '<div id="gb-auth-backdrop" data-modal-open="true" class="gb-sheet-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55">' +
+        '<div id="gb-auth-panel" class="gb-sheet-panel w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">' +
+          '<div class="gb-sheet-grabber" aria-hidden="true"></div>' +
+          '<div class="p-6 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">' +
             '<div class="flex items-center gap-2.5">' +
               '<div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-emerald-500 text-white flex items-center justify-center">' +
                 Icons.icon('heart-handshake', 'w-5 h-5') +
@@ -588,7 +684,7 @@
             '</div>' +
             '<button type="button" id="gb-auth-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">' + Icons.icon('x', 'w-5 h-5') + '</button>' +
           '</div>' +
-          '<div class="p-6 space-y-4">' +
+          '<div class="p-6 space-y-4 overflow-y-auto">' +
             '<div id="gb-auth-error" class="hidden p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></div>' +
             bodyHtml +
           '</div>' +
@@ -596,6 +692,7 @@
       '</div>';
 
     var backdrop = document.getElementById('gb-auth-backdrop');
+    var panel = document.getElementById('gb-auth-panel');
     var closeBtn = document.getElementById('gb-auth-close');
     if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
     if (backdrop) {
@@ -603,6 +700,10 @@
         if (e.target === backdrop) closeAuthModal();
       });
     }
+    attachSheetSwipeDismiss(panel, backdrop, function () {
+      authState.isOpen = false;
+      renderAuthModal();
+    });
     container.querySelectorAll('[data-switch-auth]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         openAuthModal(btn.getAttribute('data-switch-auth'));
@@ -689,12 +790,25 @@
   var applyTargetOpp = null;
 
   function openApplyModal(opp) {
+    if (applyCloseTimer) {
+      window.clearTimeout(applyCloseTimer);
+      applyCloseTimer = null;
+    }
     applyTargetOpp = opp;
     renderApplyModal();
   }
 
   function closeApplyModal() {
     applyTargetOpp = null;
+    var backdrop = document.getElementById('gb-apply-backdrop');
+    if (backdrop && !prefersReducedMotion() && !backdrop.classList.contains('is-closing')) {
+      backdrop.classList.add('is-closing');
+      applyCloseTimer = window.setTimeout(function () {
+        applyCloseTimer = null;
+        if (!applyTargetOpp) renderApplyModal();
+      }, 180);
+      return;
+    }
     renderApplyModal();
   }
 
@@ -741,8 +855,9 @@
       .join('');
 
     container.innerHTML =
-      '<div id="gb-apply-backdrop" data-modal-open="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">' +
-        '<div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">' +
+      '<div id="gb-apply-backdrop" data-modal-open="true" class="gb-sheet-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55">' +
+        '<div id="gb-apply-panel" class="gb-sheet-panel w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">' +
+          '<div class="gb-sheet-grabber" aria-hidden="true"></div>' +
           '<div class="p-5 sm:p-6 pb-4 border-b border-slate-100 flex items-start justify-between shrink-0">' +
             '<div><span class="text-xs font-semibold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">Volunteer Application</span>' +
               '<h3 class="font-bold text-slate-900 text-lg mt-1 line-clamp-1">' + esc(opp.title) + '</h3>' +
@@ -772,6 +887,7 @@
     var closeEl = document.getElementById('gb-apply-close');
     var cancelEl = document.getElementById('gb-apply-cancel');
     var backdrop = document.getElementById('gb-apply-backdrop');
+    var applyPanel = document.getElementById('gb-apply-panel');
     if (closeEl) closeEl.addEventListener('click', closeApplyModal);
     if (cancelEl) cancelEl.addEventListener('click', closeApplyModal);
     if (backdrop) {
@@ -779,6 +895,10 @@
         if (e.target === backdrop) closeApplyModal();
       });
     }
+    attachSheetSwipeDismiss(applyPanel, backdrop, function () {
+      applyTargetOpp = null;
+      renderApplyModal();
+    });
 
     var si = document.getElementById('gb-apply-signin');
     var su = document.getElementById('gb-apply-signup');
@@ -887,7 +1007,7 @@
       var html = '';
       if (state.showBanner && !state.showModal) {
         html +=
-          '<aside role="dialog" aria-label="Cookie & Privacy Notice" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-40 max-w-md w-auto bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl p-4 sm:p-5">' +
+          '<aside role="dialog" aria-label="Cookie & Privacy Notice" class="gb-cookie-bar fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-40 max-w-md w-auto bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-2xl p-4 sm:p-5">' +
             '<div class="flex items-start justify-between gap-3">' +
               '<div class="flex items-center gap-2">' + Icons.icon('shield-check', 'w-4 h-4 text-slate-700 shrink-0') +
                 '<h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Cookie & Privacy Notice</h3></div>' +
@@ -904,8 +1024,9 @@
 
       if (state.showModal) {
         html +=
-          '<div id="gb-cookie-modal-backdrop" data-modal-open="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">' +
-            '<div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">' +
+          '<div id="gb-cookie-modal-backdrop" data-modal-open="true" class="gb-sheet-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">' +
+            '<div class="gb-sheet-panel w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">' +
+              '<div class="gb-sheet-grabber" aria-hidden="true"></div>' +
               '<div class="p-5 border-b border-slate-100 flex items-center justify-between">' +
                 '<div><h3 class="text-base font-bold text-slate-900">Cookie Preferences</h3><p class="text-xs text-slate-500 mt-0.5">Manage your privacy and cookie settings</p></div>' +
                 '<button type="button" id="gb-cookie-modal-close" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">' + Icons.icon('x', 'w-4 h-4') + '</button>' +
@@ -984,6 +1105,9 @@
     if (saveBtn) {
       ev.preventDefault();
       ev.stopPropagation();
+      saveBtn.classList.remove('gb-pop');
+      void saveBtn.offsetWidth;
+      saveBtn.classList.add('gb-pop');
       Store.toggleSaveOpportunity(saveBtn.getAttribute('data-save-opp'));
       return;
     }
@@ -997,8 +1121,28 @@
     }
   });
 
+  // Escape key dismisses open fluid sheets cleanly
+  window.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (authState.isOpen) {
+      closeAuthModal();
+    } else if (applyTargetOpp) {
+      closeApplyModal();
+    }
+  });
+
+  // Scroll-edge detection for translucent navbar depth
+  function syncNavbarScroll() {
+    var hdr = document.querySelector('#gb-navbar header');
+    if (!hdr) return;
+    if (window.scrollY > 8) hdr.classList.add('is-scrolled');
+    else hdr.classList.remove('is-scrolled');
+  }
+  window.addEventListener('scroll', syncNavbarScroll, { passive: true });
+
   window.addEventListener('giveback:auth-changed', function () {
     renderNavbar();
+    syncNavbarScroll();
     renderFooter();
     if (!Store.isAuthenticated() && getActivePageKey() === 'store') {
       window.location.href = '/index.html';
@@ -1008,6 +1152,7 @@
   function initLayout() {
     ensureModalHost();
     renderNavbar();
+    syncNavbarScroll();
     renderFooter();
     initCookieConsent();
   }

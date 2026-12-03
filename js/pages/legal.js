@@ -28,6 +28,7 @@
             '<span data-icon="shield-check" class="shrink-0 text-blue-600">' + Icons.icon('shield-check', 'w-7 h-7 text-blue-600') + '</span>' +
           '</div>' +
           '<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 leading-relaxed">' + COPYRIGHT_TEXT + '</div>' +
+          '<p class="text-xs text-slate-600 leading-relaxed">Protected under the EU Directive on Copyright in the Digital Single Market (Directive (EU) 2019/790) and subject to transparent notice-and-action procedures under the EU Digital Services Act (DSA).</p>' +
           '<button type="button" id="gb-copy-copyright" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-2 transition">' +
             Icons.icon('copy', 'w-4 h-4') + '<span>Copy Official Notice</span>' +
           '</button>' +
