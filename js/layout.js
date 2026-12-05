@@ -228,7 +228,7 @@
 
     var userAreaHtml = user
       ? '<div class="relative">' +
-          '<button type="button" id="gb-user-menu-btn" class="flex items-center gap-1.5 px-2 py-1 rounded-xl border border-slate-200 hover:bg-slate-50 transition shadow-2xs">' +
+          '<button type="button" id="gb-user-menu-btn" aria-expanded="false" aria-controls="gb-user-dropdown" class="flex items-center gap-1.5 px-2 py-1 rounded-xl border border-slate-200 hover:bg-slate-50 transition shadow-2xs">' +
             '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '" class="w-6 h-6 rounded-full border border-slate-200 object-cover" />' +
             '<div class="hidden xl:block text-left leading-tight">' +
               '<div class="text-[11px] font-bold text-slate-800 max-w-[78px] truncate">' + esc(user.name) + '</div>' +
@@ -299,7 +299,7 @@
                     Icons.icon('plus-circle', 'w-3.5 h-3.5 text-emerald-600') + '<span class="hidden xl:inline">Request Help</span></a>'
                 : '') +
               userAreaHtml +
-              '<button type="button" id="gb-mobile-menu-btn" aria-label="Toggle Menu" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">' +
+              '<button type="button" id="gb-mobile-menu-btn" aria-expanded="false" aria-controls="gb-mobile-menu" aria-label="Toggle Menu" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">' +
                 Icons.icon('menu', 'w-5 h-5') +
               '</button>' +
             '</div>' +
@@ -330,20 +330,17 @@
     if (userBtn && dropdown) {
       userBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        dropdown.classList.toggle('hidden');
-      });
-      document.addEventListener('click', function () {
-        dropdown.classList.add('hidden');
+        togglePopoverPanel(dropdown, userBtn);
       });
     }
 
     var mobileBtn = document.getElementById('gb-mobile-menu-btn');
     var mobileMenu = document.getElementById('gb-mobile-menu');
     if (mobileBtn && mobileMenu) {
-      mobileBtn.addEventListener('click', function () {
-        var open = !mobileMenu.classList.contains('hidden');
-        mobileMenu.classList.toggle('hidden');
-        mobileBtn.innerHTML = Icons.icon(open ? 'menu' : 'x', 'w-5 h-5');
+      mobileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = togglePopoverPanel(mobileMenu, mobileBtn);
+        mobileBtn.innerHTML = Icons.icon(isOpen ? 'x' : 'menu', 'w-5 h-5');
       });
     }
 
@@ -356,7 +353,7 @@
 
     root.querySelectorAll('[data-open-auth]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        openAuthModal(btn.getAttribute('data-open-auth') || 'signin');
+        openAuthModal(btn.getAttribute('data-open-auth') || 'signin', btn);
       });
     });
 
@@ -501,33 +498,266 @@
     }
   }
 
-  // --- Auth Modal (Sign In / Sign Up / Forgot Password) ---
-  var authState = { isOpen: false, mode: 'signin' };
-
-  var authCloseTimer = null;
-  var applyCloseTimer = null;
+  // --- Fluid Spring Sheets, Popovers & Accessibility Helpers ---
+  var Spring = global.GiveBackSpring || {
+    prefersReducedMotion: function () {
+      return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    },
+    project: function (v, d) {
+      var dec = d === undefined ? 0.992 : d;
+      return ((v / 1000) * dec) / (1 - dec);
+    },
+    rubberband: function (o, dim, c) {
+      var k = c === undefined ? 0.55 : c;
+      return (o * dim * k) / (dim + k * Math.abs(o));
+    },
+    createVelocityTracker: function () {
+      return { add: function () {}, getVelocity: function () { return 0; }, reset: function () {} };
+    },
+    createSpring: function (opts) {
+      var val = opts && typeof opts.value === 'number' ? opts.value : 0;
+      return {
+        setTarget: function (t, o) {
+          val = t;
+          if (opts && opts.onUpdate) opts.onUpdate(val, 0);
+          var done = (o && o.onComplete) || (opts && opts.onComplete);
+          if (done) done(val);
+        },
+        jumpTo: function (v) { val = v; if (opts && opts.onUpdate) opts.onUpdate(val, 0); },
+        stop: function () { return { value: val, velocity: 0 }; },
+        getValue: function () { return val; },
+        getVelocity: function () { return 0; },
+        getTarget: function () { return val; },
+        isRunning: function () { return false; }
+      };
+    },
+    haptic: function () {}
+  };
 
   function prefersReducedMotion() {
-    return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return Spring.prefersReducedMotion();
   }
 
-  function attachSheetSwipeDismiss(panel, backdrop, onDismiss) {
-    if (!panel || !backdrop || typeof onDismiss !== 'function') return;
-    var drag = null;
+  function clampVal(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
 
+  function syncModalBodyClass() {
+    if (!document.body) return;
+    if (document.querySelector('[data-modal-open="true"]')) {
+      document.body.classList.add('gb-modal-open');
+    } else {
+      document.body.classList.remove('gb-modal-open');
+    }
+  }
+
+  function openPopoverPanel(panel, triggerBtn) {
+    if (!panel) return;
+    if (panel._gbCloseTimer) {
+      window.clearTimeout(panel._gbCloseTimer);
+      panel._gbCloseTimer = null;
+    }
+    panel.classList.remove('hidden', 'gb-popover-closing');
+    if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
+    if (prefersReducedMotion()) {
+      panel.classList.add('gb-popover-open');
+      return;
+    }
+    void panel.offsetWidth;
+    panel.classList.add('gb-popover-open');
+  }
+
+  function closePopoverPanel(panel, triggerBtn, restoreFocus) {
+    if (!panel || panel.classList.contains('hidden')) return;
+    if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
+    if (panel._gbCloseTimer) {
+      window.clearTimeout(panel._gbCloseTimer);
+      panel._gbCloseTimer = null;
+    }
+    panel.classList.remove('gb-popover-open');
+    if (prefersReducedMotion()) {
+      panel.classList.add('hidden');
+      panel.classList.remove('gb-popover-closing');
+      if (restoreFocus && triggerBtn && typeof triggerBtn.focus === 'function') triggerBtn.focus();
+      return;
+    }
+    panel.classList.add('gb-popover-closing');
+    panel._gbCloseTimer = window.setTimeout(function () {
+      panel._gbCloseTimer = null;
+      panel.classList.add('hidden');
+      panel.classList.remove('gb-popover-closing');
+    }, 160);
+    if (restoreFocus && triggerBtn && typeof triggerBtn.focus === 'function') triggerBtn.focus();
+  }
+
+  function togglePopoverPanel(panel, triggerBtn) {
+    if (!panel) return false;
+    var isHidden = panel.classList.contains('hidden') || panel.classList.contains('gb-popover-closing');
+    if (isHidden) {
+      openPopoverPanel(panel, triggerBtn);
+      return true;
+    }
+    closePopoverPanel(panel, triggerBtn, false);
+    return false;
+  }
+
+  var authState = { isOpen: false, mode: 'signin' };
+  var activeAuthController = null;
+  var activeApplyController = null;
+  var activeCookieController = null;
+
+  function createFluidSheetController(panel, backdrop, options) {
+    var opts = options || {};
+    var onDismissComplete = typeof opts.onDismissComplete === 'function' ? opts.onDismissComplete : function () {};
+    var triggerEl = opts.triggerEl || document.activeElement;
+    var instant = Boolean(opts.instant);
+
+    if (!panel || !backdrop) {
+      return { close: function () { onDismissComplete(); } };
+    }
+
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
+
+    var isMobile = window.innerWidth < 640;
+    var isDismissing = false;
+    var closed = false;
+    var drag = null;
+    var reducedTimer = null;
+
+    var originDx = 0;
+    var originDy = 0;
+    if (!isMobile && triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
+      var tr = triggerEl.getBoundingClientRect();
+      if (tr.width > 0 || tr.height > 0) {
+        var vw = window.innerWidth || 1024;
+        var vh = window.innerHeight || 768;
+        originDx = clampVal((tr.left + tr.width / 2 - vw / 2) * 0.08, -20, 20);
+        originDy = clampVal((tr.top + tr.height / 2 - vh / 2) * 0.08, -20, 20);
+      }
+    }
+
+    function getPanelHeight() {
+      return Math.max(240, panel.getBoundingClientRect().height || 420);
+    }
+
+    function applyMobileFrame(y) {
+      var h = getPanelHeight();
+      panel.style.transform = 'translate3d(0, ' + y.toFixed(1) + 'px, 0)';
+      var opacity = clampVal(1 - Math.max(0, y) / h, 0, 1);
+      backdrop.style.opacity = opacity.toFixed(3);
+    }
+
+    function applyDesktopFrame(p) {
+      var cp = clampVal(p, 0, 1);
+      var tx = (1 - cp) * originDx;
+      var ty = (1 - cp) * (originDy + 14);
+      var sc = 0.95 + 0.05 * cp;
+      panel.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, ' + ty.toFixed(2) + 'px, 0) scale(' + sc.toFixed(4) + ')';
+      panel.style.opacity = cp.toFixed(3);
+      backdrop.style.opacity = cp.toFixed(3);
+    }
+
+    function finishDismiss() {
+      if (closed) return;
+      closed = true;
+      backdrop.removeAttribute('data-modal-open');
+      syncModalBodyClass();
+      onDismissComplete();
+      if (triggerEl && document.contains(triggerEl) && typeof triggerEl.focus === 'function') {
+        try { triggerEl.focus(); } catch (_) {}
+      }
+    }
+
+    var sheetSpring = Spring.createSpring(
+      isMobile
+        ? {
+            value: instant || prefersReducedMotion() ? 0 : getPanelHeight(),
+            damping: 1.0,
+            response: 0.36,
+            precision: 0.5,
+            velocityPrecision: 4,
+            onUpdate: applyMobileFrame,
+            onComplete: function () {
+              if (isDismissing) finishDismiss();
+            }
+          }
+        : {
+            value: instant || prefersReducedMotion() ? 1 : 0,
+            damping: 1.0,
+            response: 0.32,
+            precision: 0.001,
+            velocityPrecision: 0.005,
+            onUpdate: applyDesktopFrame,
+            onComplete: function () {
+              if (isDismissing) finishDismiss();
+            }
+          }
+    );
+
+    panel.style.animation = 'none';
+    backdrop.style.animation = 'none';
+    backdrop.setAttribute('data-modal-open', 'true');
+    syncModalBodyClass();
+
+    if (prefersReducedMotion()) {
+      panel.style.transform = 'none';
+      panel.style.opacity = '1';
+      if (instant) {
+        backdrop.style.opacity = '1';
+      } else {
+        backdrop.style.opacity = '0';
+        backdrop.style.transition = 'opacity 160ms ease';
+        void backdrop.offsetWidth;
+        backdrop.style.opacity = '1';
+      }
+    } else if (instant) {
+      if (isMobile) applyMobileFrame(0);
+      else applyDesktopFrame(1);
+    } else if (isMobile) {
+      var startH = getPanelHeight();
+      sheetSpring.jumpTo(startH);
+      sheetSpring.setTarget(0, { damping: 1.0, response: 0.36 });
+    } else {
+      sheetSpring.jumpTo(0);
+      sheetSpring.setTarget(1, { damping: 1.0, response: 0.32 });
+    }
+
+    if (!instant) {
+      window.requestAnimationFrame(function () {
+        if (closed) return;
+        var focusTarget = panel.querySelector('input:not([type="hidden"]), select, textarea, button:not(#gb-auth-close):not(#gb-apply-close):not(#gb-cookie-modal-close)') || panel;
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+          try { focusTarget.focus({ preventScroll: true }); } catch (_) {}
+        }
+      });
+    }
+
+    // Mobile 1:1 interruptible swipe-to-dismiss with rubber-banding & velocity handoff
     panel.addEventListener('pointerdown', function (e) {
-      if (window.innerWidth >= 640) return;
+      if (window.innerWidth >= 640 || prefersReducedMotion()) return;
       if (e.target && e.target.closest('input, textarea, select, button, a')) return;
-      if (panel.scrollTop > 2) return;
+      if (panel.scrollTop > 2 && !isDismissing) return;
+
+      if (isDismissing || sheetSpring.isRunning()) {
+        sheetSpring.stop();
+        isDismissing = false;
+        backdrop.setAttribute('data-modal-open', 'true');
+        syncModalBodyClass();
+      }
+
+      var tracker = Spring.createVelocityTracker(100);
+      tracker.add(e.clientY, performance.now());
+
       drag = {
         id: e.pointerId,
         startY: e.clientY,
-        lastY: e.clientY,
-        lastT: performance.now(),
-        vy: 0,
-        dy: 0,
+        startOffset: sheetSpring.getValue(),
+        tracker: tracker,
         active: false
       };
+
       if (panel.setPointerCapture) {
         try { panel.setPointerCapture(e.pointerId); } catch (_) {}
       }
@@ -536,11 +766,7 @@
     panel.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       var dy = e.clientY - drag.startY;
-      var now = performance.now();
-      var dt = Math.max(1, now - drag.lastT);
-      drag.vy = (e.clientY - drag.lastY) / dt;
-      drag.lastY = e.clientY;
-      drag.lastT = now;
+      drag.tracker.add(e.clientY, performance.now());
 
       if (!drag.active) {
         if (Math.abs(dy) < 6) return;
@@ -549,73 +775,117 @@
           return;
         }
         drag.active = true;
-        panel.style.animation = 'none';
-        panel.style.transition = 'none';
       }
 
-      var offset = dy >= 0 ? dy : dy * 0.22;
-      drag.dy = offset;
-      panel.style.transform = 'translate3d(0, ' + offset.toFixed(1) + 'px, 0)';
-      var fade = Math.max(0.25, 1 - Math.max(0, offset) / 360);
-      backdrop.style.opacity = String(fade.toFixed(2));
+      var h = getPanelHeight();
+      var rawY = drag.startOffset + dy;
+      var offset = rawY >= 0 ? rawY : Spring.rubberband(rawY, h, 0.55);
+      sheetSpring.jumpTo(offset);
     });
 
-    function onEnd(e) {
+    function onPointerEnd(e) {
       if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
-      var wasActive = drag.active;
-      var dy = drag.dy;
-      var vy = drag.vy;
+      var curDrag = drag;
       drag = null;
-      if (!wasActive) return;
 
-      if (dy > 90 || vy > 0.45) {
-        panel.style.transition = 'transform 200ms cubic-bezier(0.4, 0, 1, 1)';
-        backdrop.style.transition = 'opacity 180ms ease';
-        panel.style.transform = 'translate3d(0, 100%, 0)';
-        backdrop.style.opacity = '0';
-        window.setTimeout(onDismiss, 190);
+      if (!curDrag.active) {
+        if (sheetSpring.getValue() !== 0 && !isDismissing) {
+          sheetSpring.setTarget(0, { damping: 1.0, response: 0.32 });
+        }
+        return;
+      }
+
+      var h = getPanelHeight();
+      var currentY = sheetSpring.getValue();
+      var vy = curDrag.tracker.getVelocity();
+      var projectedY = currentY + Spring.project(vy, 0.992);
+      var shouldDismiss = projectedY > Math.min(h * 0.38, 180) || (vy > 520 && currentY > 12);
+
+      if (shouldDismiss) {
+        isDismissing = true;
+        backdrop.removeAttribute('data-modal-open');
+        syncModalBodyClass();
+        sheetSpring.setTarget(h, {
+          velocity: vy,
+          damping: 1.0,
+          response: 0.26,
+          onComplete: finishDismiss
+        });
       } else {
-        panel.style.transition = 'transform 340ms cubic-bezier(0.22, 1.15, 0.36, 1)';
-        backdrop.style.transition = 'opacity 200ms ease';
-        panel.style.transform = 'translate3d(0, 0, 0)';
-        backdrop.style.opacity = '1';
+        isDismissing = false;
+        backdrop.setAttribute('data-modal-open', 'true');
+        syncModalBodyClass();
+        var isFlick = Math.abs(vy) > 220;
+        sheetSpring.setTarget(0, {
+          velocity: vy,
+          damping: isFlick ? 0.84 : 1.0,
+          response: 0.32
+        });
       }
     }
 
-    panel.addEventListener('pointerup', onEnd);
-    panel.addEventListener('pointercancel', onEnd);
+    panel.addEventListener('pointerup', onPointerEnd);
+    panel.addEventListener('pointercancel', onPointerEnd);
+
+    function close() {
+      if (closed || isDismissing) return;
+      isDismissing = true;
+      backdrop.removeAttribute('data-modal-open');
+      syncModalBodyClass();
+
+      if (prefersReducedMotion()) {
+        if (reducedTimer) window.clearTimeout(reducedTimer);
+        backdrop.style.transition = 'opacity 160ms ease';
+        backdrop.style.opacity = '0';
+        reducedTimer = window.setTimeout(finishDismiss, 165);
+        return;
+      }
+
+      if (window.innerWidth < 640) {
+        sheetSpring.setTarget(getPanelHeight(), {
+          damping: 1.0,
+          response: 0.26,
+          onComplete: finishDismiss
+        });
+      } else {
+        sheetSpring.setTarget(0, {
+          damping: 1.0,
+          response: 0.24,
+          onComplete: finishDismiss
+        });
+      }
+    }
+
+    return { close: close };
   }
 
-  function openAuthModal(mode) {
-    if (authCloseTimer) {
-      window.clearTimeout(authCloseTimer);
-      authCloseTimer = null;
-    }
+  function openAuthModal(mode, triggerEl) {
+    var wasOpen = authState.isOpen;
     authState.mode = mode || 'signin';
     authState.isOpen = true;
-    renderAuthModal();
+    renderAuthModal({ instant: wasOpen, triggerEl: triggerEl });
   }
 
   function closeAuthModal() {
+    if (!authState.isOpen) return;
     authState.isOpen = false;
-    var backdrop = document.getElementById('gb-auth-backdrop');
-    if (backdrop && !prefersReducedMotion() && !backdrop.classList.contains('is-closing')) {
-      backdrop.classList.add('is-closing');
-      authCloseTimer = window.setTimeout(function () {
-        authCloseTimer = null;
-        if (!authState.isOpen) renderAuthModal();
-      }, 180);
+    if (activeAuthController) {
+      var ctrl = activeAuthController;
+      activeAuthController = null;
+      ctrl.close();
       return;
     }
     renderAuthModal();
   }
 
-  function renderAuthModal() {
+  function renderAuthModal(opts) {
     var host = ensureModalHost();
     var container = host.querySelector('#gb-auth-modal-slot');
     if (!container) return;
     if (!authState.isOpen) {
+      activeAuthController = null;
       container.innerHTML = '';
+      syncModalBodyClass();
       return;
     }
 
@@ -682,7 +952,7 @@
               '</div>' +
               '<div><h3 class="text-lg font-extrabold text-slate-900">' + titleText + '</h3><p class="text-[11px] text-slate-500">Connecting Goodwill & Community Need</p></div>' +
             '</div>' +
-            '<button type="button" id="gb-auth-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">' + Icons.icon('x', 'w-5 h-5') + '</button>' +
+            '<button type="button" id="gb-auth-close" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">' + Icons.icon('x', 'w-5 h-5') + '</button>' +
           '</div>' +
           '<div class="p-6 space-y-4 overflow-y-auto">' +
             '<div id="gb-auth-error" class="hidden p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></div>' +
@@ -694,19 +964,24 @@
     var backdrop = document.getElementById('gb-auth-backdrop');
     var panel = document.getElementById('gb-auth-panel');
     var closeBtn = document.getElementById('gb-auth-close');
+    activeAuthController = createFluidSheetController(panel, backdrop, {
+      instant: Boolean(opts && opts.instant),
+      triggerEl: opts && opts.triggerEl,
+      onDismissComplete: function () {
+        authState.isOpen = false;
+        renderAuthModal();
+      }
+    });
+
     if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
     if (backdrop) {
       backdrop.addEventListener('click', function (e) {
         if (e.target === backdrop) closeAuthModal();
       });
     }
-    attachSheetSwipeDismiss(panel, backdrop, function () {
-      authState.isOpen = false;
-      renderAuthModal();
-    });
     container.querySelectorAll('[data-switch-auth]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        openAuthModal(btn.getAttribute('data-switch-auth'));
+        openAuthModal(btn.getAttribute('data-switch-auth'), btn);
       });
     });
 
@@ -789,35 +1064,31 @@
   // --- Apply Modal ---
   var applyTargetOpp = null;
 
-  function openApplyModal(opp) {
-    if (applyCloseTimer) {
-      window.clearTimeout(applyCloseTimer);
-      applyCloseTimer = null;
-    }
+  function openApplyModal(opp, triggerEl) {
     applyTargetOpp = opp;
-    renderApplyModal();
+    renderApplyModal({ triggerEl: triggerEl });
   }
 
   function closeApplyModal() {
+    if (!applyTargetOpp) return;
     applyTargetOpp = null;
-    var backdrop = document.getElementById('gb-apply-backdrop');
-    if (backdrop && !prefersReducedMotion() && !backdrop.classList.contains('is-closing')) {
-      backdrop.classList.add('is-closing');
-      applyCloseTimer = window.setTimeout(function () {
-        applyCloseTimer = null;
-        if (!applyTargetOpp) renderApplyModal();
-      }, 180);
+    if (activeApplyController) {
+      var ctrl = activeApplyController;
+      activeApplyController = null;
+      ctrl.close();
       return;
     }
     renderApplyModal();
   }
 
-  function renderApplyModal() {
+  function renderApplyModal(opts) {
     var host = ensureModalHost();
     var container = host.querySelector('#gb-apply-modal-slot');
     if (!container) return;
     if (!applyTargetOpp) {
+      activeApplyController = null;
       container.innerHTML = '';
+      syncModalBodyClass();
       return;
     }
 
@@ -863,7 +1134,7 @@
               '<h3 class="font-bold text-slate-900 text-lg mt-1 line-clamp-1">' + esc(opp.title) + '</h3>' +
               '<p class="text-xs text-slate-500 mt-0.5">Organized by <span class="font-medium text-slate-700">' + esc(opp.organization) + '</span> • ' +
                 esc(opp.locationType === 'remote' ? 'Remote' : opp.city + ', ' + opp.state) + '</p></div>' +
-            '<button type="button" id="gb-apply-close" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100">' + Icons.icon('x', 'w-5 h-5') + '</button>' +
+            '<button type="button" id="gb-apply-close" aria-label="Close" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100">' + Icons.icon('x', 'w-5 h-5') + '</button>' +
           '</div>' +
           '<div id="gb-apply-body" class="p-6 space-y-4 overflow-y-auto">' +
             authBlock +
@@ -888,6 +1159,14 @@
     var cancelEl = document.getElementById('gb-apply-cancel');
     var backdrop = document.getElementById('gb-apply-backdrop');
     var applyPanel = document.getElementById('gb-apply-panel');
+    activeApplyController = createFluidSheetController(applyPanel, backdrop, {
+      triggerEl: opts && opts.triggerEl,
+      onDismissComplete: function () {
+        applyTargetOpp = null;
+        renderApplyModal();
+      }
+    });
+
     if (closeEl) closeEl.addEventListener('click', closeApplyModal);
     if (cancelEl) cancelEl.addEventListener('click', closeApplyModal);
     if (backdrop) {
@@ -895,10 +1174,6 @@
         if (e.target === backdrop) closeApplyModal();
       });
     }
-    attachSheetSwipeDismiss(applyPanel, backdrop, function () {
-      applyTargetOpp = null;
-      renderApplyModal();
-    });
 
     var si = document.getElementById('gb-apply-signin');
     var su = document.getElementById('gb-apply-signup');
@@ -938,6 +1213,7 @@
             Array.from(selectedDays),
             (Store.getUser() && Store.getUser().skills) || []
           );
+          Spring.haptic(12);
           var bodyEl = document.getElementById('gb-apply-body');
           if (bodyEl) {
             bodyEl.innerHTML =
@@ -991,6 +1267,17 @@
       render();
     });
 
+    function closeCookieModal() {
+      if (activeCookieController) {
+        var ctrl = activeCookieController;
+        activeCookieController = null;
+        ctrl.close();
+        return;
+      }
+      state.showModal = false;
+      render();
+    }
+
     function savePrefs(functional, analytics) {
       localStorage.setItem(
         COOKIE_KEY,
@@ -999,8 +1286,12 @@
       state.functional = functional;
       state.analytics = analytics;
       state.showBanner = false;
-      state.showModal = false;
-      render();
+      if (state.showModal && activeCookieController) {
+        closeCookieModal();
+      } else {
+        state.showModal = false;
+        render();
+      }
     }
 
     function render() {
@@ -1025,7 +1316,7 @@
       if (state.showModal) {
         html +=
           '<div id="gb-cookie-modal-backdrop" data-modal-open="true" class="gb-sheet-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">' +
-            '<div class="gb-sheet-panel w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">' +
+            '<div id="gb-cookie-panel" class="gb-sheet-panel w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">' +
               '<div class="gb-sheet-grabber" aria-hidden="true"></div>' +
               '<div class="p-5 border-b border-slate-100 flex items-center justify-between">' +
                 '<div><h3 class="text-base font-bold text-slate-900">Cookie Preferences</h3><p class="text-xs text-slate-500 mt-0.5">Manage your privacy and cookie settings</p></div>' +
@@ -1068,9 +1359,21 @@
       var mcan = document.getElementById('gb-cookie-modal-cancel');
       var msave = document.getElementById('gb-cookie-modal-save');
       var mb = document.getElementById('gb-cookie-modal-backdrop');
-      if (mc) mc.addEventListener('click', function () { state.showModal = false; render(); });
-      if (mcan) mcan.addEventListener('click', function () { state.showModal = false; render(); });
-      if (mb) mb.addEventListener('click', function (ev) { if (ev.target === mb) { state.showModal = false; render(); } });
+      var mp = document.getElementById('gb-cookie-panel');
+      if (state.showModal && mb && mp) {
+        activeCookieController = createFluidSheetController(mp, mb, {
+          onDismissComplete: function () {
+            activeCookieController = null;
+            state.showModal = false;
+            render();
+          }
+        });
+      } else {
+        activeCookieController = null;
+      }
+      if (mc) mc.addEventListener('click', closeCookieModal);
+      if (mcan) mcan.addEventListener('click', closeCookieModal);
+      if (mb) mb.addEventListener('click', function (ev) { if (ev.target === mb) closeCookieModal(); });
       if (msave) {
         msave.addEventListener('click', function () {
           var fn = Boolean(document.getElementById('gb-pref-functional').checked);
@@ -1078,6 +1381,7 @@
           savePrefs(fn, an);
         });
       }
+      syncModalBodyClass();
     }
 
     render();
@@ -1099,7 +1403,7 @@
     return host;
   }
 
-  // Global delegated handlers for Save Bookmark & Apply Now buttons
+  // Global delegated handlers for Save Bookmark, Apply Now & outside popover close
   document.addEventListener('click', function (ev) {
     var saveBtn = ev.target && ev.target.closest('[data-save-opp]');
     if (saveBtn) {
@@ -1108,6 +1412,7 @@
       saveBtn.classList.remove('gb-pop');
       void saveBtn.offsetWidth;
       saveBtn.classList.add('gb-pop');
+      Spring.haptic(8);
       Store.toggleSaveOpportunity(saveBtn.getAttribute('data-save-opp'));
       return;
     }
@@ -1117,17 +1422,45 @@
       ev.preventDefault();
       ev.stopPropagation();
       var opp = Store.getOpportunityById(applyBtn.getAttribute('data-apply-opp'));
-      if (opp) openApplyModal(opp);
+      if (opp) openApplyModal(opp, applyBtn);
+      return;
+    }
+
+    var dropdown = document.getElementById('gb-user-dropdown');
+    var userBtn = document.getElementById('gb-user-menu-btn');
+    if (dropdown && !dropdown.classList.contains('hidden')) {
+      if (!ev.target.closest('#gb-user-dropdown') && !ev.target.closest('#gb-user-menu-btn')) {
+        closePopoverPanel(dropdown, userBtn, false);
+      }
     }
   });
 
-  // Escape key dismisses open fluid sheets cleanly
+  // Escape key dismisses open fluid sheets and popovers cleanly
   window.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
+    if (activeCookieController) {
+      activeCookieController.close();
+      return;
+    }
     if (authState.isOpen) {
       closeAuthModal();
-    } else if (applyTargetOpp) {
+      return;
+    }
+    if (applyTargetOpp) {
       closeApplyModal();
+      return;
+    }
+    var dropdown = document.getElementById('gb-user-dropdown');
+    var userBtn = document.getElementById('gb-user-menu-btn');
+    if (dropdown && !dropdown.classList.contains('hidden')) {
+      closePopoverPanel(dropdown, userBtn, true);
+      return;
+    }
+    var mobileMenu = document.getElementById('gb-mobile-menu');
+    var mobileBtn = document.getElementById('gb-mobile-menu-btn');
+    if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+      closePopoverPanel(mobileMenu, mobileBtn, true);
+      if (mobileBtn) mobileBtn.innerHTML = Icons.icon('menu', 'w-5 h-5');
     }
   });
 

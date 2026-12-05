@@ -16,6 +16,7 @@ html {
 
 body {
   font-optical-sizing: auto;
+  line-height: 1.55;
   background-color: #e6effa !important;
   background-image:
     radial-gradient(960px 600px at 8% -6%, rgba(186, 218, 255, 0.68), transparent 64%),
@@ -33,25 +34,46 @@ main h1 {
 }
 
 main h2 {
-  letter-spacing: -0.022em;
-  line-height: 1.18;
+  letter-spacing: -0.024em;
+  line-height: 1.16;
   text-wrap: balance;
 }
 
 main h3 {
-  letter-spacing: -0.012em;
-  line-height: 1.28;
+  letter-spacing: -0.014em;
+  line-height: 1.26;
 }
 
 main p {
   text-wrap: pretty;
 }
 
+.text-\[11px\],
+.text-\[10px\],
+.cause-count,
+.hero-trust-row {
+  letter-spacing: 0.012em;
+}
+
 .tabular-nums,
 [data-icon="gift"] + span,
 #gb-explore-count,
-#gb-map-count {
+#gb-map-count,
+.cause-count,
+[data-cause-count],
+[data-credit-count] {
   font-variant-numeric: tabular-nums;
+}
+
+/* Gentle Background Push-Back When Fluid Sheet Is Open */
+main {
+  transition: transform 340ms var(--spring-fluid), filter 260ms ease;
+  transform-origin: center top;
+}
+
+body.gb-modal-open main {
+  transform: scale(0.988);
+  filter: brightness(0.97);
 }
 
 /* Sticky Scroll-Edge Ultra-Thin Vibrant Glass Navbar */
@@ -67,7 +89,18 @@ header.sticky {
 #gb-navbar header.is-scrolled {
   background: rgba(244, 249, 255, 0.9) !important;
   border-bottom-color: rgba(168, 198, 232, 0.85) !important;
-  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+}
+
+#gb-navbar header.is-scrolled::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 18px;
+  background: linear-gradient(to bottom, rgba(230, 239, 250, 0.72), rgba(230, 239, 250, 0));
+  pointer-events: none;
 }
 
 /* Layered Regular Frosted Glass Cards inside main content */
@@ -84,6 +117,20 @@ main .bg-slate-50\/70 {
   background-color: rgba(235, 244, 255, 0.68) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+
+/* Prevent nested light-on-light translucent blur stacking */
+main .bg-white .bg-slate-50:not(input):not(select):not(textarea),
+.gb-sheet-panel .bg-slate-50:not(input):not(select):not(textarea) {
+  background-color: rgba(241, 246, 253, 0.9) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.gb-seam-glass .cause-card {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Keep interactive inputs, selects, textareas crisp and legible */
@@ -215,10 +262,29 @@ main textarea {
   border-color: #a7f3d0;
 }
 
-/* Physical Tactile Detents & Accessible Focus Rings */
+/* Physical Tactile Detents, Zero Tap Delay & Accessible Focus Rings */
+button,
+a,
+[role="button"],
+[role="tab"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
 button,
 a[class*="rounded-xl"],
+a[class*="rounded-lg"],
 a[class*="rounded-full"],
+.cause-card,
+.btn-green,
+.btn-glass,
+.btn-blue,
+.btn-soft-gray,
+.btn-emerald,
+.btn-white-outline,
+.btn-dark-pill,
 .gb-map-btn,
 .gb-arrow-btn,
 .gb-find-link {
@@ -227,12 +293,21 @@ a[class*="rounded-full"],
 
 button:not(:disabled):active,
 a[class*="rounded-xl"]:active,
+a[class*="rounded-lg"]:active,
 a[class*="rounded-full"]:active,
+.cause-card:active,
+.btn-green:active,
+.btn-glass:active,
+.btn-blue:active,
+.btn-soft-gray:active,
+.btn-emerald:active,
+.btn-white-outline:active,
+.btn-dark-pill:active,
 .gb-map-btn:active,
 .gb-arrow-btn:active,
 .gb-find-link:active {
-  transform: scale(0.968);
-  transition-duration: 90ms !important;
+  transform: scale(0.97);
+  transition: transform 90ms ease-out !important;
 }
 
 button:focus-visible,
@@ -304,14 +379,14 @@ main article:hover,
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
+@keyframes gbPopoverOut {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
+}
+
 .gb-sheet-backdrop {
   backdrop-filter: blur(10px) saturate(120%);
   -webkit-backdrop-filter: blur(10px) saturate(120%);
-  animation: gbBackdropIn 220ms ease-out forwards;
-}
-
-.gb-sheet-backdrop.is-closing {
-  animation: gbBackdropOut 170ms var(--ease-exit) forwards;
 }
 
 .gb-sheet-panel {
@@ -319,12 +394,7 @@ main article:hover,
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  animation: gbModalIn 380ms var(--spring-sheet) forwards;
   will-change: transform, opacity;
-}
-
-.gb-sheet-backdrop.is-closing .gb-sheet-panel {
-  animation: gbModalOut 170ms var(--ease-exit) forwards;
 }
 
 .gb-sheet-grabber {
@@ -348,12 +418,7 @@ main article:hover,
     width: 100% !important;
     border-radius: 1.75rem 1.75rem 0 0 !important;
     max-height: 90vh !important;
-    animation: gbSheetUpIn 420ms var(--spring-sheet) forwards;
     touch-action: pan-y;
-  }
-
-  .gb-sheet-backdrop.is-closing .gb-sheet-panel {
-    animation: gbSheetUpOut 200ms var(--ease-exit) forwards;
   }
 
   .gb-sheet-grabber {
@@ -363,10 +428,32 @@ main article:hover,
 
 .gb-dropdown-panel:not(.hidden) {
   transform-origin: top right;
-  background: rgba(255, 255, 255, 0.9) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
   backdrop-filter: blur(24px) saturate(175%);
   -webkit-backdrop-filter: blur(24px) saturate(175%);
+}
+
+.gb-dropdown-panel.gb-popover-open {
   animation: gbPopoverIn 220ms var(--spring-snappy) forwards;
+}
+
+.gb-dropdown-panel.gb-popover-closing {
+  animation: gbPopoverOut 160ms var(--ease-exit) forwards;
+}
+
+#gb-mobile-menu:not(.hidden) {
+  transform-origin: top center;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+}
+
+#gb-mobile-menu.gb-popover-open {
+  animation: gbPopoverIn 220ms var(--spring-fluid) forwards;
+}
+
+#gb-mobile-menu.gb-popover-closing {
+  animation: gbPopoverOut 160ms var(--ease-exit) forwards;
 }
 
 .gb-cookie-bar {
@@ -376,23 +463,133 @@ main article:hover,
   animation: gbModalIn 360ms var(--spring-sheet) forwards;
 }
 
-/* Reduced-Motion Accessibility: Clean Opacity Cross-Fades Only */
+/* Accessibility Triad: Reduced Motion, Reduced Transparency & High Contrast */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  main,
+  body.gb-modal-open main {
+    transition: none !important;
+    transform: none !important;
+    filter: none !important;
   }
 
+  #gb-home-causes a,
+  main article,
+  [data-partner-id],
+  button,
+  a {
+    transition-property: opacity, color, background-color, border-color, box-shadow !important;
+    transition-duration: 140ms !important;
+  }
+
+  #gb-home-causes a:hover,
+  main article:hover,
+  [data-partner-id]:hover,
+  button:not(:disabled):active,
+  a:active,
+  .cause-card:active {
+    transform: none !important;
+  }
+
+  .animate-pulse,
+  .hero-badge-dot,
+  .gb-pop {
+    animation: none !important;
+  }
+
+  .gb-dropdown-panel.gb-popover-open,
+  #gb-mobile-menu.gb-popover-open,
+  .gb-cookie-bar {
+    animation: gbBackdropIn 160ms ease-out forwards !important;
+  }
+
+  .gb-dropdown-panel.gb-popover-closing,
+  #gb-mobile-menu.gb-popover-closing {
+    animation: gbBackdropOut 140ms ease-out forwards !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #gb-navbar header,
+  #gb-navbar header.is-scrolled,
+  header.sticky,
+  main .bg-white:not(.bg-gradient-to-br):not(.bg-gradient-to-tr):not(.bg-gradient-to-r),
+  main .bg-slate-50:not(input):not(select):not(textarea),
+  main .bg-slate-50\/70,
+  .gb-seam-glass,
+  .hero-card,
   .gb-sheet-backdrop,
   .gb-sheet-panel,
-  .gb-dropdown-panel:not(.hidden),
-  .gb-cookie-bar {
-    animation: gbBackdropIn 120ms ease-out forwards !important;
+  .gb-dropdown-panel,
+  #gb-mobile-menu,
+  .gb-cookie-bar,
+  .cause-card,
+  .workflow-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #gb-navbar header,
+  #gb-navbar header.is-scrolled,
+  header.sticky {
+    background: #f4f8fe !important;
+  }
+
+  main .bg-white:not(.bg-gradient-to-br):not(.bg-gradient-to-tr):not(.bg-gradient-to-r),
+  .gb-sheet-panel,
+  .gb-dropdown-panel,
+  #gb-mobile-menu,
+  .gb-cookie-bar,
+  .cause-card,
+  .workflow-card {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  .gb-seam-glass {
+    background: #eef4fc !important;
+  }
+
+  .hero-card {
+    background-color: #020617 !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  #gb-navbar header,
+  #gb-navbar header.is-scrolled,
+  main .bg-white:not(.bg-gradient-to-br):not(.bg-gradient-to-tr):not(.bg-gradient-to-r),
+  .gb-sheet-panel,
+  .gb-dropdown-panel,
+  #gb-mobile-menu,
+  .gb-cookie-bar,
+  .gb-seam-glass,
+  .cause-card,
+  .workflow-card {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-color: #334155 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .text-slate-400,
+  .text-slate-500,
+  .section-subtitle,
+  .cause-count {
+    color: #334155 !important;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #1d4ed8 !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.28) !important;
   }
 }

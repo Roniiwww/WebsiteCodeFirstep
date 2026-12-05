@@ -1,12 +1,46 @@
-// Blendy-style 4-cause volunteering showcase controller for the GiveBack Homepage hero
+// Blendy-style 4-cause Volunteering Showcase Hero with Apple WWDC Spring Physics
 (function (global) {
   'use strict';
 
   var ASSETS = global.GIVEBACK_HERO_ASSETS || {};
-  var WIPE_MS = 1050;
-  var WIPE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  var Spring = global.GiveBackSpring || {
+    prefersReducedMotion: function () {
+      return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    },
+    project: function (v, d) {
+      var dec = d === undefined ? 0.994 : d;
+      return ((v / 1000) * dec) / (1 - dec);
+    },
+    rubberband: function (o, dim, c) {
+      var k = c === undefined ? 0.55 : c;
+      return (o * dim * k) / (dim + k * Math.abs(o));
+    },
+    createVelocityTracker: function () {
+      return { add: function () {}, getVelocity: function () { return 0; }, reset: function () {} };
+    },
+    createSpring: function (opts) {
+      var val = opts && typeof opts.value === 'number' ? opts.value : 0;
+      return {
+        setTarget: function (t, o) {
+          val = t;
+          if (opts && opts.onUpdate) opts.onUpdate(val, 0);
+          var done = (o && o.onComplete) || (opts && opts.onComplete);
+          if (done) done(val);
+        },
+        jumpTo: function (v) { val = v; if (opts && opts.onUpdate) opts.onUpdate(val, 0); },
+        stop: function () { return { value: val, velocity: 0 }; },
+        getValue: function () { return val; },
+        getVelocity: function () { return 0; },
+        getTarget: function () { return val; },
+        isRunning: function () { return false; }
+      };
+    },
+    haptic: function () {}
+  };
+
   var AUTOPLAY_MS = 3800;
   var INTERACTION_PAUSE_MS = 6500;
+  var LAYER_TRAVEL = { headline: 7, person: 12, sharp: 24, blur: 40 };
 
   var SLIDES = [
     {
@@ -87,6 +121,10 @@
     }
   ];
 
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
   function initBlendyHero() {
     var heroEl = document.getElementById('gb-blendy-hero');
     var slidesRoot = document.getElementById('gb-blendy-slides');
@@ -158,28 +196,68 @@
     });
 
     var activeIndex = 0;
-    var isAnimating = false;
-    var activeAnimations = [];
+    var transition = null;
     var autoplayTimer = null;
+    var reducedFadeTimer = null;
 
-    function updateUnderline(index, instant) {
+    if (underlineEl) {
+      underlineEl.style.transition = 'none';
+    }
+
+    function applyUnderline() {
+      if (!underlineEl) return;
+      underlineEl.style.width = Math.max(0, underlineW.getValue()).toFixed(2) + 'px';
+      underlineEl.style.transform = 'translate3d(' + underlineX.getValue().toFixed(2) + 'px, 0, 0)';
+    }
+
+    var underlineX = Spring.createSpring({
+      value: 0,
+      damping: 1.0,
+      response: 0.30,
+      precision: 0.2,
+      velocityPrecision: 1,
+      onUpdate: applyUnderline
+    });
+
+    var underlineW = Spring.createSpring({
+      value: 40,
+      damping: 1.0,
+      response: 0.30,
+      precision: 0.2,
+      velocityPrecision: 1,
+      onUpdate: applyUnderline
+    });
+
+    function getTabMetrics(index) {
       var btn = tabButtons[index];
-      if (!btn || !underlineEl) return;
+      if (!btn || !tabsNav) return { left: 0, width: 40 };
       var navRect = tabsNav.getBoundingClientRect();
       var btnRect = btn.getBoundingClientRect();
-      var left = btnRect.left - navRect.left;
-      var width = btnRect.width;
+      return {
+        left: btnRect.left - navRect.left,
+        width: btnRect.width
+      };
+    }
 
+    function animateUnderlineTo(index, instant) {
+      if (!underlineEl) return;
+      var m = getTabMetrics(index);
       if (instant || prefersReduced) {
-        underlineEl.style.transition = 'none';
-        underlineEl.style.width = width + 'px';
-        underlineEl.style.transform = 'translate3d(' + left + 'px, 0, 0)';
-        void underlineEl.offsetWidth;
-        underlineEl.style.transition = '';
+        underlineX.jumpTo(m.left);
+        underlineW.jumpTo(m.width);
       } else {
-        underlineEl.style.width = width + 'px';
-        underlineEl.style.transform = 'translate3d(' + left + 'px, 0, 0)';
+        underlineX.setTarget(m.left, { damping: 1.0, response: 0.30 });
+        underlineW.setTarget(m.width, { damping: 1.0, response: 0.30 });
       }
+    }
+
+    function hintUnderline(fromIdx, toIdx, ratio) {
+      if (!underlineEl) return;
+      var t = clamp(ratio, 0, 1);
+      var a = getTabMetrics(fromIdx);
+      var b = getTabMetrics(toIdx);
+      underlineX.jumpTo(a.left + (b.left - a.left) * t);
+      underlineW.jumpTo(a.width + (b.width - a.width) * t);
     }
 
     function fitTitlesToScene() {
@@ -207,7 +285,7 @@
       tabButtons.forEach(function (btn, i) {
         btn.setAttribute('aria-selected', i === index ? 'true' : 'false');
       });
-      updateUnderline(index, instantUnderline);
+      animateUnderlineTo(index, instantUnderline);
 
       if (findLink) {
         findLink.href = '/opportunities.html?cause=' + encodeURIComponent(slide.exploreCause);
@@ -218,16 +296,10 @@
       }
     }
 
-    function cancelRunningAnimations() {
-      activeAnimations.forEach(function (anim) {
-        try { anim.cancel(); } catch (_) {}
-      });
-      activeAnimations = [];
-    }
-
     function resetSlideStyles(el) {
       el.style.clipPath = '';
       el.style.opacity = '';
+      el.style.transition = '';
       var layers = el.querySelectorAll('[data-layer]');
       for (var i = 0; i < layers.length; i++) {
         layers[i].style.transform = '';
@@ -235,112 +307,193 @@
       }
     }
 
+    function prepareSlidePair(fromIdx, toIdx) {
+      slideEls.forEach(function (el, i) {
+        el.classList.remove('is-active', 'is-incoming', 'is-outgoing');
+        if (i === fromIdx) {
+          el.classList.add('is-outgoing');
+          el.setAttribute('aria-hidden', 'true');
+        } else if (i === toIdx) {
+          el.classList.add('is-incoming');
+          el.setAttribute('aria-hidden', 'false');
+        } else {
+          el.setAttribute('aria-hidden', 'true');
+          resetSlideStyles(el);
+        }
+      });
+    }
+
+    function applyTransitionFrame(fromIdx, toIdx, dir, rawProgress) {
+      var outEl = slideEls[fromIdx];
+      var inEl = slideEls[toIdx];
+      if (!outEl || !inEl) return;
+
+      var clipP = clamp(rawProgress, 0, 1);
+      var leftPct = dir === 1 ? 100 * (1 - clipP) : 0;
+      var rightPct = dir === -1 ? 100 * (1 - clipP) : 0;
+      inEl.style.clipPath = 'inset(0 ' + rightPct.toFixed(2) + '% 0 ' + leftPct.toFixed(2) + '%)';
+      inEl.style.opacity = (0.90 + 0.10 * clipP).toFixed(3);
+      outEl.style.opacity = (1 - 0.14 * clipP).toFixed(3);
+
+      var keys = Object.keys(LAYER_TRAVEL);
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        var dist = LAYER_TRAVEL[key];
+        var outLayer = outEl.querySelector('[data-layer="' + key + '"]');
+        var inLayer = inEl.querySelector('[data-layer="' + key + '"]');
+        var isPerson = key === 'person';
+
+        if (outLayer) {
+          var outX = (-dir * dist * rawProgress).toFixed(3);
+          var outScale = isPerson ? ' scale(' + (1 - 0.015 * clipP).toFixed(4) + ')' : '';
+          outLayer.style.transform = 'translate3d(' + outX + 'vw, 0, 0)' + outScale;
+          outLayer.style.opacity = (1 - 0.12 * clipP).toFixed(3);
+        }
+        if (inLayer) {
+          var inX = (dir * dist * (1 - rawProgress)).toFixed(3);
+          var inScale = isPerson ? ' scale(' + (0.97 + 0.03 * clipP).toFixed(4) + ')' : '';
+          inLayer.style.transform = 'translate3d(' + inX + 'vw, 0, 0)' + inScale;
+          inLayer.style.opacity = (0.90 + 0.10 * clipP).toFixed(3);
+        }
+      }
+    }
+
+    function settleTransition(finalIdx) {
+      if (transition && transition.spring) {
+        transition.spring.stop();
+      }
+      transition = null;
+      activeIndex = finalIdx;
+      slideEls.forEach(function (el, i) {
+        el.classList.remove('is-incoming', 'is-outgoing', 'is-active');
+        resetSlideStyles(el);
+        if (i === finalIdx) {
+          el.classList.add('is-active');
+          el.setAttribute('aria-hidden', 'false');
+        } else {
+          el.setAttribute('aria-hidden', 'true');
+        }
+      });
+    }
+
+    function startSlideSpring(fromIdx, toIdx, dir, startProgress, targetProgress, options) {
+      var opts = options || {};
+      prepareSlidePair(fromIdx, toIdx);
+
+      var state = {
+        fromIdx: fromIdx,
+        toIdx: toIdx,
+        dir: dir,
+        progress: startProgress,
+        spring: null
+      };
+
+      var spring = Spring.createSpring({
+        value: startProgress,
+        damping: opts.damping !== undefined ? opts.damping : 1.0,
+        response: opts.response !== undefined ? opts.response : 0.44,
+        precision: 0.001,
+        velocityPrecision: 0.005,
+        onUpdate: function (val) {
+          state.progress = val;
+          applyTransitionFrame(state.fromIdx, state.toIdx, state.dir, val);
+        },
+        onComplete: function (val) {
+          var settledIdx = val >= 0.5 ? state.toIdx : state.fromIdx;
+          settleTransition(settledIdx);
+        }
+      });
+
+      state.spring = spring;
+      transition = state;
+      applyTransitionFrame(fromIdx, toIdx, dir, startProgress);
+      spring.setTarget(targetProgress, {
+        velocity: opts.velocity,
+        damping: opts.damping !== undefined ? opts.damping : 1.0,
+        response: opts.response !== undefined ? opts.response : 0.44
+      });
+    }
+
     function goToSlide(targetIndex, dir, fromUser) {
       var count = SLIDES.length;
       var nextIndex = ((targetIndex % count) + count) % count;
       if (fromUser) scheduleAutoplay(INTERACTION_PAUSE_MS);
-      if (nextIndex === activeIndex) return;
 
-      if (isAnimating) {
-        cancelRunningAnimations();
+      if (prefersReduced) {
+        if (nextIndex === activeIndex && !transition) return;
+        if (reducedFadeTimer) {
+          window.clearTimeout(reducedFadeTimer);
+          reducedFadeTimer = null;
+        }
+        if (transition) {
+          settleTransition(activeIndex);
+        }
+        var outEl = slideEls[activeIndex];
+        var inEl = slideEls[nextIndex];
+        activeIndex = nextIndex;
+        updateChrome(nextIndex, true);
+
         slideEls.forEach(function (el, i) {
-          el.classList.remove('is-incoming', 'is-outgoing', 'is-active');
-          resetSlideStyles(el);
-          if (i === activeIndex) {
-            el.classList.add('is-active');
-            el.setAttribute('aria-hidden', 'false');
-          } else {
+          if (i !== activeIndex && el !== outEl) {
+            el.classList.remove('is-active', 'is-incoming', 'is-outgoing');
             el.setAttribute('aria-hidden', 'true');
+            resetSlideStyles(el);
           }
         });
-        isAnimating = false;
-      }
 
-      var outEl = slideEls[activeIndex];
-      var inEl = slideEls[nextIndex];
-      activeIndex = nextIndex;
-      updateChrome(nextIndex, false);
-
-      if (prefersReduced || !inEl.animate) {
-        outEl.classList.remove('is-active', 'is-outgoing', 'is-incoming');
+        outEl.classList.remove('is-active', 'is-incoming');
+        outEl.classList.add('is-outgoing');
         outEl.setAttribute('aria-hidden', 'true');
-        resetSlideStyles(outEl);
-        inEl.classList.remove('is-outgoing', 'is-incoming');
-        inEl.classList.add('is-active');
+        inEl.classList.remove('is-outgoing', 'is-active');
+        inEl.classList.add('is-incoming');
         inEl.setAttribute('aria-hidden', 'false');
-        resetSlideStyles(inEl);
+        inEl.style.clipPath = 'none';
+        inEl.style.opacity = '0';
+        inEl.style.transition = 'opacity 180ms ease';
+        outEl.style.transition = 'opacity 180ms ease';
+        void inEl.offsetWidth;
+        inEl.style.opacity = '1';
+        outEl.style.opacity = '0';
+
+        reducedFadeTimer = window.setTimeout(function () {
+          reducedFadeTimer = null;
+          settleTransition(nextIndex);
+        }, 190);
         return;
       }
 
-      isAnimating = true;
+      if (transition) {
+        // Already heading to this target
+        if (nextIndex === transition.toIdx && transition.spring.getTarget() === 1) {
+          return;
+        }
+        // Mid-flight reversal back to origin slide: blend velocity seamlessly
+        if (nextIndex === transition.fromIdx) {
+          activeIndex = nextIndex;
+          updateChrome(nextIndex, false);
+          transition.spring.setTarget(0, {
+            damping: 1.0,
+            response: 0.36,
+            onComplete: function () {
+              settleTransition(transition ? transition.fromIdx : nextIndex);
+            }
+          });
+          return;
+        }
+        // Jumping to a 3rd slide: promote whichever is visibly dominant
+        var dominant = transition.progress >= 0.5 ? transition.toIdx : transition.fromIdx;
+        settleTransition(dominant);
+      }
+
+      if (nextIndex === activeIndex) return;
       var direction = dir >= 0 ? 1 : -1;
-
-      outEl.classList.remove('is-active', 'is-incoming');
-      outEl.classList.add('is-outgoing');
-      outEl.setAttribute('aria-hidden', 'true');
-
-      inEl.classList.remove('is-active', 'is-outgoing');
-      inEl.classList.add('is-incoming');
-      inEl.setAttribute('aria-hidden', 'false');
-
-      var animOpts = { duration: WIPE_MS, easing: WIPE_EASE, fill: 'both' };
-      var clipStart = direction === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
-      var wipeAnim = inEl.animate(
-        [
-          { clipPath: clipStart, opacity: 0.9 },
-          { clipPath: 'inset(0 0 0 0%)', opacity: 1 }
-        ],
-        animOpts
-      );
-      var outFadeAnim = outEl.animate(
-        [{ opacity: 1 }, { opacity: 0.86 }],
-        animOpts
-      );
-
-      var travel = { headline: 7, person: 12, sharp: 24, blur: 40 };
-      var anims = [wipeAnim, outFadeAnim];
-
-      Object.keys(travel).forEach(function (key) {
-        var dist = travel[key];
-        var outLayer = outEl.querySelector('[data-layer="' + key + '"]');
-        var inLayer = inEl.querySelector('[data-layer="' + key + '"]');
-        var isPerson = key === 'person';
-        if (outLayer) {
-          anims.push(
-            outLayer.animate(
-              [
-                { transform: 'translate3d(0vw, 0, 0) scale(1)', opacity: 1 },
-                { transform: 'translate3d(' + (-direction * dist) + 'vw, 0, 0) scale(' + (isPerson ? '0.985' : '1') + ')', opacity: 0.88 }
-              ],
-              animOpts
-            )
-          );
-        }
-        if (inLayer) {
-          anims.push(
-            inLayer.animate(
-              [
-                { transform: 'translate3d(' + (direction * dist) + 'vw, 0, 0) scale(' + (isPerson ? '0.97' : '1') + ')', opacity: 0.9 },
-                { transform: 'translate3d(0vw, 0, 0) scale(1)', opacity: 1 }
-              ],
-              animOpts
-            )
-          );
-        }
+      var fromIdx = activeIndex;
+      activeIndex = nextIndex;
+      updateChrome(nextIndex, false);
+      startSlideSpring(fromIdx, nextIndex, direction, 0, 1, {
+        damping: 1.0,
+        response: 0.44
       });
-
-      activeAnimations = anims;
-
-      wipeAnim.onfinish = function () {
-        if (activeIndex !== nextIndex) return;
-        inEl.classList.add('is-active');
-        inEl.classList.remove('is-incoming', 'is-outgoing');
-        outEl.classList.remove('is-outgoing', 'is-active', 'is-incoming');
-        cancelRunningAnimations();
-        resetSlideStyles(outEl);
-        resetSlideStyles(inEl);
-        isAnimating = false;
-      };
     }
 
     function scheduleAutoplay(delayMs) {
@@ -360,7 +513,7 @@
         var raw = btn.getAttribute('data-index');
         var target = raw !== null ? Number(raw) : idx;
         if (Number.isNaN(target)) target = idx;
-        var dir = target > activeIndex ? 1 : -1;
+        var dir = target >= activeIndex ? 1 : -1;
         goToSlide(target, dir, true);
       });
     });
@@ -372,136 +525,44 @@
       nextBtn.addEventListener('click', function () { goToSlide(activeIndex + 1, 1, true); });
     }
 
-    // Unified Pointer Events drag/swipe with live peeking & release momentum
+    // Interruptible 1:1 Pointer Events drag/swipe with rolling velocity & momentum projection
     var drag = null;
-
-    function finishDragCommit(fromIdx, toIdx, dir, velocityPxPerMs, stageW, currentRatio) {
-      var outEl = slideEls[fromIdx];
-      var inEl = slideEls[toIdx];
-      activeIndex = toIdx;
-      updateChrome(toIdx, false);
-
-      if (prefersReduced || !inEl.animate) {
-        outEl.classList.remove('is-active', 'is-outgoing', 'is-incoming');
-        outEl.setAttribute('aria-hidden', 'true');
-        resetSlideStyles(outEl);
-        inEl.classList.remove('is-outgoing', 'is-incoming');
-        inEl.classList.add('is-active');
-        inEl.setAttribute('aria-hidden', 'false');
-        resetSlideStyles(inEl);
-        return;
-      }
-
-      isAnimating = true;
-      var remRatio = Math.max(0.1, 1 - currentRatio);
-      var baseMs = Math.max(460, Math.min(920, Math.round((860 * remRatio) / (1 + Math.min(1.5, Math.abs(velocityPxPerMs) * 0.7)))));
-      var opts = { duration: baseMs, easing: WIPE_EASE, fill: 'both' };
-
-      var curStartEdge = dir === 1 ? (100 * (1 - currentRatio)) : 0;
-      var curEndEdge = dir === -1 ? (100 * (1 - currentRatio)) : 0;
-      var startClip = 'inset(0 ' + curEndEdge.toFixed(2) + '% 0 ' + curStartEdge.toFixed(2) + '%)';
-
-      var wipeAnim = inEl.animate([{ clipPath: startClip, opacity: 0.94 }, { clipPath: 'inset(0 0 0 0%)', opacity: 1 }], opts);
-      var travel = { headline: 7, person: 12, sharp: 24, blur: 40 };
-      var anims = [wipeAnim];
-
-      Object.keys(travel).forEach(function (key) {
-        var dist = travel[key];
-        var outLayer = outEl.querySelector('[data-layer="' + key + '"]');
-        var inLayer = inEl.querySelector('[data-layer="' + key + '"]');
-        var pxShift = dir === 1 ? -currentRatio : currentRatio;
-        if (outLayer) {
-          var startOutVw = (pxShift * dist * 0.45).toFixed(2);
-          anims.push(outLayer.animate([
-            { transform: 'translate3d(' + startOutVw + 'vw, 0, 0)', opacity: 1 },
-            { transform: 'translate3d(' + (-dir * dist) + 'vw, 0, 0)', opacity: 0.86 }
-          ], opts));
-        }
-        if (inLayer) {
-          var startInVw = ((dir * dist) * (1 - currentRatio)).toFixed(2);
-          anims.push(inLayer.animate([
-            { transform: 'translate3d(' + startInVw + 'vw, 0, 0)', opacity: 0.94 },
-            { transform: 'translate3d(0vw, 0, 0)', opacity: 1 }
-          ], opts));
-        }
-      });
-
-      activeAnimations = anims;
-      wipeAnim.onfinish = function () {
-        if (activeIndex !== toIdx) return;
-        inEl.classList.add('is-active');
-        inEl.classList.remove('is-incoming', 'is-outgoing');
-        outEl.classList.remove('is-outgoing', 'is-active', 'is-incoming');
-        cancelRunningAnimations();
-        resetSlideStyles(outEl);
-        resetSlideStyles(inEl);
-        isAnimating = false;
-      };
-    }
-
-    function cancelDragSnapBack(curIdx, peekIdx, dir, currentRatio) {
-      var curEl = slideEls[curIdx];
-      var peekEl = slideEls[peekIdx];
-      if (prefersReduced || !peekEl || !peekEl.animate) {
-        curEl.classList.add('is-active');
-        curEl.classList.remove('is-outgoing', 'is-incoming');
-        if (peekEl) {
-          peekEl.classList.remove('is-incoming', 'is-outgoing', 'is-active');
-          peekEl.setAttribute('aria-hidden', 'true');
-          resetSlideStyles(peekEl);
-        }
-        resetSlideStyles(curEl);
-        return;
-      }
-
-      isAnimating = true;
-      var snapOpts = { duration: 380, easing: 'cubic-bezier(0.22, 1.12, 0.36, 1)', fill: 'both' };
-      var sLeft = dir === 1 ? (100 * (1 - currentRatio)) : 0;
-      var sRight = dir === -1 ? (100 * (1 - currentRatio)) : 0;
-      var backStart = 'inset(0 ' + sRight.toFixed(2) + '% 0 ' + sLeft.toFixed(2) + '%)';
-      var backEnd = dir === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
-      var snapAnim = peekEl.animate([{ clipPath: backStart }, { clipPath: backEnd }], snapOpts);
-      var anims = [snapAnim];
-
-      var depthMap = { headline: 7, person: 12, sharp: 24, blur: 40 };
-      Object.keys(depthMap).forEach(function (key) {
-        var curLayer = curEl.querySelector('[data-layer="' + key + '"]');
-        if (curLayer && curLayer.style.transform) {
-          anims.push(curLayer.animate([{ transform: curLayer.style.transform }, { transform: 'translate3d(0, 0, 0)' }], snapOpts));
-        }
-      });
-
-      activeAnimations = anims;
-      snapAnim.onfinish = function () {
-        curEl.classList.add('is-active');
-        curEl.classList.remove('is-outgoing', 'is-incoming');
-        curEl.setAttribute('aria-hidden', 'false');
-        peekEl.classList.remove('is-incoming', 'is-outgoing', 'is-active');
-        peekEl.setAttribute('aria-hidden', 'true');
-        cancelRunningAnimations();
-        resetSlideStyles(curEl);
-        resetSlideStyles(peekEl);
-        isAnimating = false;
-      };
-    }
 
     heroEl.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (e.target && e.target.closest('button, a, input, select, textarea, .hero-card, .bg-slate-950\\/80')) return;
-      if (isAnimating) return;
+
+      var capturedTransition = null;
+      if (transition) {
+        transition.spring.stop();
+        capturedTransition = {
+          fromIdx: transition.fromIdx,
+          toIdx: transition.toIdx,
+          dir: transition.dir,
+          progress: transition.progress
+        };
+        transition = null;
+      }
+
+      var tracker = Spring.createVelocityTracker(100);
+      tracker.add(e.clientX, performance.now());
 
       drag = {
         id: e.pointerId,
+        pointerType: e.pointerType,
         startX: e.clientX,
         startY: e.clientY,
-        lastX: e.clientX,
-        lastT: performance.now(),
-        vx: 0,
+        tracker: tracker,
         active: false,
-        peekIdx: -1,
-        dir: 0,
-        ratio: 0
+        baseIdx: capturedTransition ? capturedTransition.fromIdx : activeIndex,
+        fromIdx: capturedTransition ? capturedTransition.fromIdx : activeIndex,
+        toIdx: capturedTransition ? capturedTransition.toIdx : -1,
+        dir: capturedTransition ? capturedTransition.dir : 0,
+        startProgress: capturedTransition ? capturedTransition.progress : 0,
+        progress: capturedTransition ? capturedTransition.progress : 0,
+        capturedTransition: capturedTransition
       };
+
       if (heroEl.setPointerCapture) {
         try { heroEl.setPointerCapture(e.pointerId); } catch (_) {}
       }
@@ -511,16 +572,21 @@
       if (!drag || e.pointerId !== drag.id) return;
       var dx = e.clientX - drag.startX;
       var dy = e.clientY - drag.startY;
-      var now = performance.now();
-      var dt = Math.max(1, now - drag.lastT);
-      drag.vx = (e.clientX - drag.lastX) / dt;
-      drag.lastX = e.clientX;
-      drag.lastT = now;
+      drag.tracker.add(e.clientX, performance.now());
 
       if (!drag.active) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
         if (Math.abs(dy) > Math.abs(dx) * 1.1) {
+          var aborted = drag.capturedTransition;
           drag = null;
+          if (aborted) {
+            var resumeTo = aborted.progress >= 0.5 ? 1 : 0;
+            updateChrome(resumeTo === 1 ? aborted.toIdx : aborted.fromIdx, false);
+            startSlideSpring(aborted.fromIdx, aborted.toIdx, aborted.dir, aborted.progress, resumeTo, {
+              damping: 1.0,
+              response: 0.38
+            });
+          }
           return;
         }
         drag.active = true;
@@ -528,61 +594,79 @@
         scheduleAutoplay(INTERACTION_PAUSE_MS);
       }
 
-      var dir = dx < 0 ? 1 : -1;
-      var nextIdx = ((activeIndex + dir) % SLIDES.length + SLIDES.length) % SLIDES.length;
-      if (drag.peekIdx !== nextIdx) {
-        if (drag.peekIdx !== -1 && slideEls[drag.peekIdx]) {
-          slideEls[drag.peekIdx].classList.remove('is-incoming', 'is-outgoing', 'is-active');
-          slideEls[drag.peekIdx].setAttribute('aria-hidden', 'true');
-          resetSlideStyles(slideEls[drag.peekIdx]);
-        }
-        drag.peekIdx = nextIdx;
+      var count = SLIDES.length;
+      var dragSpan = Math.max(240, heroEl.getBoundingClientRect().width * 0.65);
+      var effectiveDx = drag.capturedTransition
+        ? (-drag.capturedTransition.dir * drag.startProgress * dragSpan) + dx
+        : dx;
+
+      var dir = effectiveDx < 0 ? 1 : -1;
+      var nextIdx = ((drag.baseIdx + dir) % count + count) % count;
+
+      if (drag.toIdx !== nextIdx || drag.dir !== dir) {
+        drag.fromIdx = drag.baseIdx;
+        drag.toIdx = nextIdx;
         drag.dir = dir;
-        slideEls[activeIndex].classList.add('is-outgoing');
-        slideEls[nextIdx].classList.add('is-incoming');
-        slideEls[nextIdx].setAttribute('aria-hidden', 'false');
+        prepareSlidePair(drag.fromIdx, drag.toIdx);
       }
 
-      var stageW = Math.max(320, heroEl.getBoundingClientRect().width);
-      var ratio = Math.min(0.85, Math.max(0.01, Math.abs(dx) / (stageW * 0.65)));
-      drag.ratio = ratio;
+      var rawProgress = Math.abs(effectiveDx) / dragSpan;
+      var progress = rawProgress > 1
+        ? 1 + Spring.rubberband(rawProgress - 1, 0.35, 0.55)
+        : rawProgress;
+      drag.progress = progress;
 
-      var curEl = slideEls[activeIndex];
-      var peekEl = slideEls[nextIdx];
-      var leftPct = dir === 1 ? (100 * (1 - ratio)) : 0;
-      var rightPct = dir === -1 ? (100 * (1 - ratio)) : 0;
-      peekEl.style.clipPath = 'inset(0 ' + rightPct.toFixed(2) + '% 0 ' + leftPct.toFixed(2) + '%)';
-
-      var layerRatios = { headline: 0.08, person: 0.14, sharp: 0.24, blur: 0.36 };
-      Object.keys(layerRatios).forEach(function (k) {
-        var r = layerRatios[k];
-        var cl = curEl.querySelector('[data-layer="' + k + '"]');
-        var pl = peekEl.querySelector('[data-layer="' + k + '"]');
-        if (cl) cl.style.transform = 'translate3d(' + (dx * r * 0.45).toFixed(1) + 'px, 0, 0)';
-        if (pl) pl.style.transform = 'translate3d(' + ((dir * 120 * (1 - ratio)) * r).toFixed(1) + 'px, 0, 0)';
-      });
+      applyTransitionFrame(drag.fromIdx, drag.toIdx, drag.dir, progress);
+      hintUnderline(drag.fromIdx, drag.toIdx, clamp(progress, 0, 1));
     });
 
     function endDrag(e) {
       if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
       heroEl.classList.remove('is-dragging');
-      var wasActive = drag.active;
-      var peekIdx = drag.peekIdx;
-      var dir = drag.dir;
-      var ratio = drag.ratio;
-      var vx = drag.vx;
-      var dx = (e.clientX !== undefined ? e.clientX : drag.lastX) - drag.startX;
+      var curDrag = drag;
       drag = null;
 
-      if (!wasActive || peekIdx === -1) return;
-      scheduleAutoplay(INTERACTION_PAUSE_MS);
-      var stageW = Math.max(320, heroEl.getBoundingClientRect().width);
-      var shouldCommit = Math.abs(dx) > stageW * 0.22 || Math.abs(vx) > 0.35;
-      if (shouldCommit) {
-        finishDragCommit(activeIndex, peekIdx, dir, vx, stageW, ratio);
-      } else {
-        cancelDragSnapBack(activeIndex, peekIdx, dir, ratio);
+      if (!curDrag.active) {
+        if (curDrag.capturedTransition) {
+          var ct = curDrag.capturedTransition;
+          var targetVal = ct.progress >= 0.5 ? 1 : 0;
+          var targetIdx = targetVal === 1 ? ct.toIdx : ct.fromIdx;
+          activeIndex = targetIdx;
+          updateChrome(targetIdx, false);
+          startSlideSpring(ct.fromIdx, ct.toIdx, ct.dir, ct.progress, targetVal, {
+            damping: 1.0,
+            response: 0.36
+          });
+        }
+        return;
       }
+
+      if (curDrag.toIdx === -1) return;
+      scheduleAutoplay(INTERACTION_PAUSE_MS);
+
+      var dragSpan = Math.max(240, heroEl.getBoundingClientRect().width * 0.65);
+      var vx = curDrag.tracker.getVelocity();
+      var signedV = -curDrag.dir * vx; // positive = moving toward toIdx
+      var curPx = curDrag.progress * dragSpan;
+      var projectedPx = curPx + Spring.project(signedV, 0.994);
+      var shouldCommit = projectedPx >= dragSpan * 0.42 || (signedV > 450 && curDrag.progress > 0.04);
+
+      var target = shouldCommit ? 1 : 0;
+      var destIdx = shouldCommit ? curDrag.toIdx : curDrag.fromIdx;
+      var normVelocity = signedV / dragSpan;
+      var isFlick = Math.abs(signedV) > 220;
+
+      activeIndex = destIdx;
+      updateChrome(destIdx, false);
+      if (shouldCommit && curDrag.pointerType === 'touch') {
+        Spring.haptic(8);
+      }
+
+      startSlideSpring(curDrag.fromIdx, curDrag.toIdx, curDrag.dir, curDrag.progress, target, {
+        velocity: normVelocity,
+        damping: isFlick ? 0.86 : 1.0,
+        response: 0.38
+      });
     }
 
     heroEl.addEventListener('pointerup', endDrag);
@@ -600,7 +684,7 @@
 
     function syncLayout() {
       fitTitlesToScene();
-      updateUnderline(activeIndex, true);
+      animateUnderlineTo(activeIndex, true);
     }
 
     window.addEventListener('resize', syncLayout, { passive: true });
