@@ -206,23 +206,47 @@
       })
       .join('');
 
-    var langButtonsHtml = I18n.VALID_LANGS.map(function (code) {
+    var langMenuItemsHtml = I18n.VALID_LANGS.map(function (code) {
       var active = lang === code;
       return (
-        '<button type="button" data-set-lang="' + code + '" title="' + I18n.LANGUAGE_NAMES[code] + '" aria-pressed="' + active + '" ' +
-        'class="h-7 px-2 rounded-md text-[11px] font-bold tracking-wide transition ' +
-        (active ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/70' : 'text-slate-500 hover:text-slate-900') +
-        '">' + I18n.LANGUAGE_LABELS[code] + '</button>'
+        '<button type="button" role="option" data-set-lang="' + code + '" aria-selected="' + active + '" ' +
+        'class="w-full px-3 py-2 text-xs flex items-center justify-between gap-2 transition ' +
+        (active ? 'bg-blue-50/90 text-blue-700 font-bold' : 'text-slate-700 hover:bg-slate-50 font-medium') +
+        '">' +
+          '<span class="flex items-center gap-2">' +
+            '<span class="w-7 text-center py-0.5 rounded-md text-[10px] font-extrabold tracking-wide ' +
+            (active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600') +
+            '">' + I18n.LANGUAGE_LABELS[code] + '</span>' +
+            '<span>' + I18n.LANGUAGE_NAMES[code] + '</span>' +
+          '</span>' +
+          (active ? Icons.icon('check', 'w-3.5 h-3.5 text-blue-600 shrink-0') : '') +
+        '</button>'
       );
     }).join('');
+
+    var desktopLangDropdownHtml =
+      '<div class="relative hidden sm:block shrink-0" data-no-translate="true">' +
+        '<button type="button" id="gb-lang-menu-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="gb-lang-dropdown" title="' + I18n.LANGUAGE_NAMES[lang] + '" ' +
+        'class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200 text-xs font-bold text-slate-700 transition shadow-2xs">' +
+          Icons.icon('globe', 'w-3.5 h-3.5 text-blue-600 shrink-0') +
+          '<span>' + I18n.LANGUAGE_LABELS[lang] + '</span>' +
+          Icons.icon('chevron-down', 'w-3 h-3 text-slate-400 shrink-0') +
+        '</button>' +
+        '<div id="gb-lang-dropdown" role="listbox" aria-label="Language" class="gb-dropdown-panel hidden absolute right-0 mt-2 w-48 max-h-80 overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">' +
+          langMenuItemsHtml +
+        '</div>' +
+      '</div>';
 
     var mobileLangButtonsHtml = I18n.VALID_LANGS.map(function (code) {
       var active = lang === code;
       return (
-        '<button type="button" data-set-lang="' + code + '" ' +
-        'class="flex-1 py-1.5 rounded-md text-xs font-bold transition ' +
-        (active ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/70' : 'text-slate-500') +
-        '">' + I18n.LANGUAGE_LABELS[code] + '</button>'
+        '<button type="button" data-set-lang="' + code + '" aria-pressed="' + active + '" ' +
+        'class="px-2.5 py-2 rounded-lg text-xs font-semibold transition flex items-center justify-between gap-1.5 ' +
+        (active ? 'bg-white text-blue-700 font-bold shadow-2xs border border-blue-200' : 'text-slate-600 hover:bg-white/70 border border-transparent') +
+        '">' +
+          '<span class="truncate">' + I18n.LANGUAGE_NAMES[code] + '</span>' +
+          '<span class="text-[10px] font-extrabold opacity-75 shrink-0">' + I18n.LANGUAGE_LABELS[code] + '</span>' +
+        '</button>'
       );
     }).join('');
 
@@ -293,7 +317,7 @@
             '</a>' +
             '<nav class="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label="Main navigation">' + desktopLinksHtml + '</nav>' +
             '<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">' +
-              '<div role="group" aria-label="Language" data-no-translate="true" class="hidden sm:inline-flex items-center h-8 p-0.5 rounded-lg bg-slate-100 border border-slate-200 shrink-0">' + langButtonsHtml + '</div>' +
+              desktopLangDropdownHtml +
               (user
                 ? '<a href="/request-help.html" class="hidden sm:flex h-8 items-center gap-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition shadow-2xs whitespace-nowrap shrink-0">' +
                     Icons.icon('plus-circle', 'w-3.5 h-3.5 text-emerald-600') + '<span class="hidden xl:inline">Request Help</span></a>'
@@ -307,9 +331,9 @@
         '</div>' +
         '<div id="gb-mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100 px-4 py-4 space-y-2 shadow-lg">' +
           mobileLinksHtml +
-          '<div data-no-translate="true" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">' +
-            '<span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">' + Icons.icon('globe', 'w-3.5 h-3.5 text-blue-600') + 'Language</span>' +
-            '<div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg">' + mobileLangButtonsHtml + '</div>' +
+          '<div data-no-translate="true" class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
+            '<span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">' + Icons.icon('globe', 'w-3.5 h-3.5 text-blue-600') + '<span>' + I18n.t('Language') + '</span></span>' +
+            '<div class="grid grid-cols-2 gap-1.5 bg-slate-200/60 p-1 rounded-xl">' + mobileLangButtonsHtml + '</div>' +
           '</div>' +
           (user
             ? '<div class="pt-2 border-t border-slate-100 space-y-2">' +
@@ -325,11 +349,27 @@
       '</header>';
 
     // Attach Navbar interactions
+    var langBtn = document.getElementById('gb-lang-menu-btn');
+    var langDropdown = document.getElementById('gb-lang-dropdown');
     var userBtn = document.getElementById('gb-user-menu-btn');
     var dropdown = document.getElementById('gb-user-dropdown');
+
+    if (langBtn && langDropdown) {
+      langBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (dropdown && !dropdown.classList.contains('hidden')) {
+          closePopoverPanel(dropdown, userBtn, false);
+        }
+        togglePopoverPanel(langDropdown, langBtn);
+      });
+    }
+
     if (userBtn && dropdown) {
       userBtn.addEventListener('click', function (e) {
         e.stopPropagation();
+        if (langDropdown && !langDropdown.classList.contains('hidden')) {
+          closePopoverPanel(langDropdown, langBtn, false);
+        }
         togglePopoverPanel(dropdown, userBtn);
       });
     }
@@ -1328,7 +1368,7 @@
                   '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[11px] shrink-0">Always Active</span>' +
                 '</div>' +
                 '<label class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3 cursor-pointer">' +
-                  '<div><div class="font-bold text-slate-900">Functional & Language Preferences</div><p class="text-slate-500 mt-1">Remembers your selected language (English, Albanian, Macedonian), filters, and saved opportunities.</p></div>' +
+                  '<div><div class="font-bold text-slate-900">Functional & Language Preferences</div><p class="text-slate-500 mt-1">Remembers your selected language, filters, and saved opportunities.</p></div>' +
                   '<input type="checkbox" id="gb-pref-functional" ' + (state.functional ? 'checked' : '') + ' class="mt-1 rounded text-blue-600" />' +
                 '</label>' +
                 '<label class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3 cursor-pointer">' +
@@ -1433,6 +1473,14 @@
         closePopoverPanel(dropdown, userBtn, false);
       }
     }
+
+    var langDropdown = document.getElementById('gb-lang-dropdown');
+    var langBtn = document.getElementById('gb-lang-menu-btn');
+    if (langDropdown && !langDropdown.classList.contains('hidden')) {
+      if (!ev.target.closest('#gb-lang-dropdown') && !ev.target.closest('#gb-lang-menu-btn')) {
+        closePopoverPanel(langDropdown, langBtn, false);
+      }
+    }
   });
 
   // Escape key dismisses open fluid sheets and popovers cleanly
@@ -1448,6 +1496,12 @@
     }
     if (applyTargetOpp) {
       closeApplyModal();
+      return;
+    }
+    var langDropdown = document.getElementById('gb-lang-dropdown');
+    var langBtn = document.getElementById('gb-lang-menu-btn');
+    if (langDropdown && !langDropdown.classList.contains('hidden')) {
+      closePopoverPanel(langDropdown, langBtn, true);
       return;
     }
     var dropdown = document.getElementById('gb-user-dropdown');
